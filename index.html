@@ -46,8 +46,16 @@
        <span id="islandWeekSub">—</span>
       </div>
      </div>
+     <div class="island-insight" id="islandInsightBox" hidden>
+      <div class="island-insight-copy">
+       <small id="islandInsightLabel">RECOMMANDATION PRIORITAIRE</small>
+       <strong id="islandInsightTitle">—</strong>
+       <span id="islandInsightBody">—</span>
+      </div>
+      <button type="button" id="islandOpenRecs" class="island-mini-btn accent">💡 Voir</button>
+     </div>
      <div class="island-exp-actions">
-      <button type="button" id="islandEditTitle" class="island-mini-btn">✏️ Personnaliser la classe / l’intitulé</button>
+      <button type="button" id="islandEditTitle" class="island-mini-btn">✏️ Personnaliser l’intitulé</button>
       <span class="island-hint">Appui long sur la capsule pour changer d’univers</span>
      </div>
     </div>
@@ -61,6 +69,11 @@
    <button id="th" type="button" title="Thème" aria-label="Thème">🌗</button>
   </div>
  </header>
+
+ <div id="pwaBar" class="pwa-bar" hidden>
+  <button id="btnInstall" type="button" class="pwa-btn" hidden>📲 Installer EDT</button>
+  <button id="btnUpdate" type="button" class="pwa-btn update" hidden>🔄 Mettre à jour</button>
+ </div>
 
  <nav class="appnav" aria-label="Sections de l’application">
   <button id="navSchedule" type="button" data-uni="school" aria-pressed="true">📅 Emploi du temps</button>
@@ -152,8 +165,8 @@
  <section id="recommendView" hidden aria-labelledby="recommendHeading">
   <div class="grade-head">
    <div>
-    <h2 id="recommendHeading">💡 Recommandations</h2>
-    <p class="sub" id="recSemesterSub">Pistes de travail basées sur tes interrogations, devoirs et coefficients.</p>
+    <h2 id="recommendHeading">💡 Recommandations en temps réel</h2>
+    <p class="sub" id="recSemesterSub">Diagnostic dès la 1re note, trajectoire interros/devoirs et charge mentale (Univers 1 × Univers 2).</p>
    </div>
    <div class="grade-actions">
     <label class="sr-only" for="recSemester">Semestre des recommandations</label>
@@ -212,6 +225,15 @@
    <div id="lifeBreakdown" class="grade-list"></div>
   </section>
  </section>
+
+ <dialog id="dInstall">
+  <h3>📲 Installer l’application</h3>
+  <p id="installGuideBody" class="sub" style="margin-top:8px;line-height:1.45"></p>
+  <div class="btns">
+   <button type="button" id="installCopyUrl" class="gh">🔗 Copier le lien</button>
+   <button type="button" id="installClose">Compris</button>
+  </div>
+ </dialog>
 
  <dialog id="dTitle">
   <form id="titleForm">

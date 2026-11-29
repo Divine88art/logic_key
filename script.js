@@ -1,14 +1,3 @@
-/* ============================================================================
-   My EDT — Fichier JS unique fusionné
-   Ordre : [1] Core (ancien script(1).js) → [2] Modules métier (ancien script.js)
-           → [3] Initialisation finale
-   ============================================================================ */
-
-/* ============================================================================
-   PARTIE 1 — CORE / FONDATIONS
-   (anciennement script(1).js)
-   ============================================================================ */
-
 /* ---- Configuration par défaut & utilitaires ---- */
 var DEF_S = {
  elec: ["Électrotechnique", "⚡", "#F5B301", "#3a2a00", "pulse"],
@@ -74,6 +63,13 @@ function reportAppError(message) {
 window.addEventListener("error", function (ev) { reportAppError(ev && ev.message ? ev.message : "Erreur JavaScript"); });
 window.addEventListener("unhandledrejection", function (ev) { var r = ev && ev.reason; reportAppError(r && r.message ? r.message : r || "Erreur asynchrone"); });
 
+/* Blocage ciblé de la sélection involontaire au double-clic sur les contrôles interactifs */
+document.addEventListener("mousedown", function (e) {
+ if (e.detail >= 2 && e.target && e.target.closest && e.target.closest(".appnav button, .hero, .b, .ic, .tools button, #tabs button, .pwa-btn, .hwfilters button, .hwacts button, .hwadd, .grade-btn, .grade-row button, .life-done-btn, .life-preset-actions button, .island, .island-mini-btn")) {
+  e.preventDefault();
+ }
+});
+
 function clone(o) { return JSON.parse(JSON.stringify(o)); }
 function esc(t) { return String(t).replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/'/g, "&#39;").replace(/</g, "&lt;"); }
 function fh(x) { var H = Math.floor(x), M = Math.round((x - H) * 60); return H + "h" + (M ? (M < 10 ? "0" : "") + M : ""); }
@@ -94,7 +90,106 @@ function dateKey(dateObj) {
  return d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate());
 }
 
-/* ---- Helpers d'univers actif ---- */
+/* ---- Installation PWA & Mise à jour contrôlée du Service Worker ---- */
+var deferredInstallPrompt = null, waitingWorker = null, isSwReloading = false;
+
+function isStandalonePWA() {
+ return window.matchMedia("(display-mode: standalone)").matches || window.navigator.standalone === true;
+}
+
+function syncPwaBarVisibility() {
+ var installBtn = $("btnInstall"), updateBtn = $("btnUpdate"), bar = $("pwaBar");
+ if (!installBtn || !updateBtn || !bar) return;
+ installBtn.hidden = isStandalonePWA();
+ bar.hidden = installBtn.hidden && updateBtn.hidden;
+}
+
+window.addEventListener("beforeinstallprompt", function (e) {
+ e.preventDefault();
+ deferredInstallPrompt = e;
+ syncPwaBarVisibility();
+});
+window.addEventListener("appinstalled", function () {
+ deferredInstallPrompt = null;
+ syncPwaBarVisibility();
+});
+
+$("btnInstall").onclick = function () {
+ if (deferredInstallPrompt) {
+  var promptEv = deferredInstallPrompt;
+  deferredInstallPrompt = null;
+  promptEv.prompt();
+  if (promptEv.userChoice) {
+   promptEv.userChoice.then(function () { syncPwaBarVisibility(); }).catch(function () {});
+  }
+  return;
+ }
+ var ua = navigator.userAgent || "";
+ var msg;
+ if (/FBAN|FBAV|Instagram|WhatsApp|Telegram|Line|Snapchat|TikTok/i.test(ua)) {
+  msg = "Tu utilises un navigateur intégré (WhatsApp, Facebook, etc.) qui bloque l’installation directe. Copie le lien ci-dessous et ouvre-le dans Google Chrome (Android) ou Safari (iPhone/iPad).";
+ } else if (/iPhone|iPad|iPod/i.test(ua)) {
+  msg = "Sur iPhone ou iPad : ouvre cette page dans Safari, touche le bouton Partager (carré avec flèche vers le haut), puis choisis « Sur l’écran d’accueil ».";
+ } else {
+  msg = "L’invite d’installation automatique n’est pas disponible sur ce navigateur. Ouvre le menu du navigateur (⋮ ou icône dans la barre d’adresse) puis choisis « Installer l’application » ou « Ajouter à l’écran d’accueil ». Sur Android/PC, privilégie Google Chrome ou Microsoft Edge.";
+ }
+ $("installGuideBody").textContent = msg;
+ $("dInstall").showModal();
+};
+
+$("installClose").onclick = function () { $("dInstall").close(); };
+$("installCopyUrl").onclick = function () {
+ var btn = this;
+ if (navigator.clipboard && navigator.clipboard.writeText) {
+  navigator.clipboard.writeText(window.location.href).then(function () {
+   btn.textContent = "✅ Lien copié";
+   setTimeout(function () { btn.textContent = "🔗 Copier le lien"; }, 2000);
+  }).catch(function () {
+   prompt("Copie ce lien et ouvre-le dans Chrome ou Safari :", window.location.href);
+  });
+ } else {
+  prompt("Copie ce lien et ouvre-le dans Chrome ou Safari :", window.location.href);
+ }
+};
+
+function showUpdateButton(worker) {
+ if (!worker || !navigator.serviceWorker || !navigator.serviceWorker.controller) return;
+ waitingWorker = worker;
+ var btn = $("btnUpdate");
+ if (btn) btn.hidden = false;
+ syncPwaBarVisibility();
+}
+
+function watchServiceWorkerRegistration(reg) {
+ if (!reg) return;
+ if (reg.waiting) showUpdateButton(reg.waiting);
+ reg.addEventListener("updatefound", function () {
+  var nw = reg.installing;
+  if (!nw) return;
+  nw.addEventListener("statechange", function () {
+   if (nw.state === "installed" && navigator.serviceWorker.controller) {
+    showUpdateButton(nw);
+   }
+  });
+ });
+}
+
+if ("serviceWorker" in navigator) {
+ navigator.serviceWorker.addEventListener("controllerchange", function () {
+  if (isSwReloading) return;
+  isSwReloading = true;
+  window.location.reload();
+ });
+}
+
+$("btnUpdate").onclick = function () {
+ if (!waitingWorker) return;
+ this.disabled = true;
+ this.textContent = "Mise à jour…";
+ waitingWorker.postMessage({ type: "SKIP_WAITING" });
+};
+
+/* ---- Helpers d'univers actif & stockage ---- */
 function isLife() { return meta.universe === "life"; }
 function activeDays() { return isLife() ? DN_LIFE : DN_SCHOOL; }
 function activeS() { return isLife() ? lifeData.S : S; }
@@ -146,10 +241,7 @@ function load() {
    if (Object.keys(nextS).length) S = nextS;
    if (Array.isArray(j.B)) B = validateBlockList(j.B, S, 6);
   }
- } catch (e) {
-  S = clone(DEF_S);
-  B = clone(DEF_B);
- }
+ } catch (e) { S = clone(DEF_S); B = clone(DEF_B); }
 }
 function save() {
  try { localStorage.setItem("edt-data", JSON.stringify({ S: S, B: B })); } catch (e) {}
@@ -174,9 +266,7 @@ function loadLifeData() {
    }) : [];
    lifeData.logs = (j.logs && typeof j.logs === "object" && !Array.isArray(j.logs)) ? j.logs : {};
   }
- } catch (e) {
-  lifeData = { S: {}, B: [], habits: [], logs: {} };
- }
+ } catch (e) { lifeData = { S: {}, B: [], habits: [], logs: {} }; }
 }
 function saveLifeData() {
  try { localStorage.setItem(LIFE_KEY, JSON.stringify(lifeData)); return true; }
@@ -187,10 +277,7 @@ function saveLifeData() {
 var isIslandExpanded = false, isSwitchingUniverse = false;
 
 function lifeBlockKey(b) { return b[0] + "|" + b[1] + "|" + b[2] + "|" + b[3]; }
-function isLifeBlockDone(dateStr, b) {
- var dayLog = lifeData.logs[dateStr];
- return !!(dayLog && dayLog.blocks && dayLog.blocks[lifeBlockKey(b)]);
-}
+function isLifeBlockDone(dateStr, b) { var d = lifeData.logs[dateStr]; return !!(d && d.blocks && d.blocks[lifeBlockKey(b)]); }
 function toggleLifeBlockDone(dateStr, b) {
  if (!lifeData.logs[dateStr]) lifeData.logs[dateStr] = { blocks: {}, habits: {} };
  if (!lifeData.logs[dateStr].blocks) lifeData.logs[dateStr].blocks = {};
@@ -199,10 +286,7 @@ function toggleLifeBlockDone(dateStr, b) {
  else lifeData.logs[dateStr].blocks[key] = true;
  saveLifeData();
 }
-function isLifeHabitDone(dateStr, habitId) {
- var dayLog = lifeData.logs[dateStr];
- return !!(dayLog && dayLog.habits && dayLog.habits[habitId]);
-}
+function isLifeHabitDone(dateStr, habitId) { var d = lifeData.logs[dateStr]; return !!(d && d.habits && d.habits[habitId]); }
 function toggleLifeHabitDone(dateStr, habitId) {
  if (!lifeData.logs[dateStr]) lifeData.logs[dateStr] = { blocks: {}, habits: {} };
  if (!lifeData.logs[dateStr].habits) lifeData.logs[dateStr].habits = {};
@@ -264,12 +348,15 @@ function renderIsland() {
 
  var totalHours = curB.reduce(function (a, b) { return a + (b[3] - b[2]); }, 0);
  var alertEl = $("islandAlert");
+ var insight = getTopPriorityInsight();
 
  if (!isLife()) {
   var pendingHw = homework.filter(function (x) { return x.status !== "done"; });
   var overdueHw = pendingHw.filter(homeworkIsOverdue);
-  if (overdueHw.length) { alertEl.hidden = false; alertEl.textContent = overdueHw.length + " retard"; }
+  if (insight && insight.isOverload) { alertEl.hidden = false; alertEl.textContent = "Surcharge"; }
+  else if (overdueHw.length) { alertEl.hidden = false; alertEl.textContent = overdueHw.length + " retard"; }
   else if (pendingHw.length) { alertEl.hidden = false; alertEl.textContent = pendingHw.length + " devoir" + (pendingHw.length > 1 ? "s" : ""); }
+  else if (insight && insight.urgent) { alertEl.hidden = false; alertEl.textContent = "Alerte note"; }
   else alertEl.hidden = true;
 
   $("islandWeekLabel").textContent = "SEMAINE SCOLAIRE";
@@ -279,12 +366,24 @@ function renderIsland() {
    : pendingHw.length ? pendingHw.length + " devoir(s) à faire" : "Tous les devoirs sont à jour";
  } else {
   var prog = todayLifeProgress();
-  if (prog.total > 0) { alertEl.hidden = false; alertEl.textContent = prog.done + "/" + prog.total; }
+  if (insight && insight.isOverload) { alertEl.hidden = false; alertEl.textContent = "Surcharge"; }
+  else if (prog.total > 0) { alertEl.hidden = false; alertEl.textContent = prog.done + "/" + prog.total; }
   else alertEl.hidden = true;
 
   $("islandWeekLabel").textContent = "SEMAINE LIBRE (7J)";
   $("islandWeekMain").textContent = prog.total ? (prog.done + "/" + prog.total + " faits aujourd’hui") : (Math.round(totalHours * 10) / 10 + " h planifiées");
   $("islandWeekSub").textContent = lifeData.habits.length + " habitude(s) · " + curB.length + " créneau(x)";
+ }
+
+ var box = $("islandInsightBox");
+ if (insight) {
+  box.hidden = false;
+  box.classList.toggle("overload", !!insight.isOverload);
+  $("islandInsightLabel").textContent = insight.label;
+  $("islandInsightTitle").textContent = insight.title;
+  $("islandInsightBody").textContent = insight.body;
+ } else {
+  box.hidden = true;
  }
 }
 
@@ -294,7 +393,7 @@ function setIslandExpanded(open) {
  $("islandExpanded").hidden = !isIslandExpanded;
 }
 
-function applyUniverse(target) {
+function applyUniverse(target, initialView) {
  meta.universe = target === "life" ? "life" : "school";
  saveMeta();
  document.documentElement.dataset.universe = meta.universe;
@@ -310,7 +409,7 @@ function applyUniverse(target) {
  sel = (t >= 1 && t <= maxD) ? t : 1;
 
  setIslandExpanded(false);
- showAppView("schedule");
+ showAppView(initialView || "schedule");
  render();
  if (isLife()) { renderLifeHabits(); renderLifeStats(); }
 }
@@ -352,7 +451,7 @@ function triggerUniverseSwitch() {
 
  island.addEventListener("pointerdown", function (e) {
   if (e.button && e.button !== 0) return;
-  if (e.target.closest("#islandEditTitle")) return;
+  if (e.target.closest("#islandEditTitle, #islandOpenRecs")) return;
   clearHold();
   longPressed = false;
   startX = e.clientX;
@@ -379,7 +478,7 @@ function triggerUniverseSwitch() {
  });
 
  island.addEventListener("click", function (e) {
-  if (e.target.closest("#islandEditTitle")) return;
+  if (e.target.closest("#islandEditTitle, #islandOpenRecs")) return;
   if (longPressed || Date.now() < ignoreClickUntil) {
    longPressed = false;
    e.preventDefault();
@@ -389,7 +488,7 @@ function triggerUniverseSwitch() {
  });
 
  island.addEventListener("keydown", function (e) {
-  if (e.target.closest("#islandEditTitle")) return;
+  if (e.target.closest("#islandEditTitle, #islandOpenRecs")) return;
   if (e.key === "Enter" || e.key === " ") {
    e.preventDefault();
    setIslandExpanded(!isIslandExpanded);
@@ -401,6 +500,11 @@ function triggerUniverseSwitch() {
   $("titleSchoolInput").value = meta.schoolTitle;
   $("titleLifeInput").value = meta.lifeTitle;
   $("dTitle").showModal();
+ };
+ $("islandOpenRecs").onclick = function (e) {
+  e.stopPropagation();
+  if (isLife()) applyUniverse("school", "recommend");
+  else { setIslandExpanded(false); showAppView("recommend"); }
  };
  $("titleCancel").onclick = function () { $("dTitle").close(); };
  $("titleForm").onsubmit = function (e) {
@@ -414,7 +518,6 @@ function triggerUniverseSwitch() {
   renderIsland();
  };
 })();
-
 /* ---- Rendu grille (6 jours Scolaire / 7 jours Libre) ---- */
 var td = todayNum(), sel = (td >= 1 && td <= 6) ? td : 1, tl = $("tl"), tb = $("tabs"), lg = $("l"), H = $("hero");
 var mobileQuery = window.matchMedia("(max-width: 720px)");
@@ -467,6 +570,13 @@ function countdownText(info) {
  return (isLife() ? "Prochaine séance dans " : "Prochain cours dans ") + (parts.join(" ") || "moins d’une minute");
 }
 
+function formatSlotHint(info) {
+ if (!info) return "Aucun créneau programmé";
+ if (info.ongoing) return "En cours maintenant (jusqu’à " + fh(info.b[3]) + ")";
+ var dayName = DN_SCHOOL[info.b[0] - 1] || "";
+ return dayName + " à " + fh(info.b[2]);
+}
+
 function homeworkCounts() {
  var counts = {};
  homework.forEach(function (x) {
@@ -516,7 +626,6 @@ function render() {
      render();
      renderLifeHabits();
      renderLifeStats();
-     renderIsland();
     };
    }
   }
@@ -629,15 +738,10 @@ function ensureLifePresetCategory(preset) {
 
 function addLifeHabitFromPreset(preset) {
  var exists = lifeData.habits.some(function (h) { return h.name.toLocaleLowerCase() === preset.name.toLocaleLowerCase(); });
- if (exists) {
-  alert("« " + preset.name + " » est déjà dans tes habitudes quotidiennes.");
-  return;
- }
+ if (exists) { alert("« " + preset.name + " » est déjà dans tes habitudes quotidiennes."); return; }
  lifeData.habits.push({
   id: "hab-" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
-  name: preset.name,
-  icon: preset.icon,
-  color: preset.color
+  name: preset.name, icon: preset.icon, color: preset.color
  });
  saveLifeData();
  renderLifeHabits();
@@ -649,10 +753,8 @@ function computeHabitStreak(habitId) {
  var streak = 0, d = new Date();
  if (!isLifeHabitDone(dateKey(d), habitId)) d.setDate(d.getDate() - 1);
  for (var i = 0; i < 365; i++) {
-  if (isLifeHabitDone(dateKey(d), habitId)) {
-   streak++;
-   d.setDate(d.getDate() - 1);
-  } else break;
+  if (isLifeHabitDone(dateKey(d), habitId)) { streak++; d.setDate(d.getDate() - 1); }
+  else break;
  }
  return streak;
 }
@@ -671,7 +773,6 @@ function openLifeHabitModal(habitId) {
 
 function renderLifeHabits() {
  var dKey = dateKey(), tDay = todayNum();
-
  var todayBlocks = lifeData.B.filter(function (b) { return b[0] === tDay && lifeData.S[b[1]]; }).sort(function (a, b) { return a[2] - b[2]; });
  var blocksBox = $("lifeTodayBlocks");
  if (!todayBlocks.length) {
@@ -683,19 +784,11 @@ function renderLifeHabits() {
    var card = document.createElement("article");
    card.className = "hwcard";
    var chk = document.createElement("input");
-   chk.type = "checkbox";
-   chk.className = "hwcheck";
-   chk.checked = done;
-   chk.onchange = function () {
-    toggleLifeBlockDone(dKey, b);
-    renderLifeHabits();
-    renderLifeStats();
-    render();
-   };
+   chk.type = "checkbox"; chk.className = "hwcheck"; chk.checked = done;
+   chk.onchange = function () { toggleLifeBlockDone(dKey, b); renderLifeHabits(); renderLifeStats(); render(); };
    var main = document.createElement("div");
    main.innerHTML = "<div class='hwtitle'" + (done ? " style='text-decoration:line-through'" : "") + ">" + esc(s[1] + " " + s[0]) + "</div><div class='hwmeta'><span>🕒 " + fh(b[2]) + " – " + fh(b[3]) + " (" + dur(b[3] - b[2]) + ")</span><span class='hwtag " + (done ? "done" : "pending") + "'>" + (done ? "Accompli" : "À faire") + "</span></div>";
-   card.appendChild(chk);
-   card.appendChild(main);
+   card.appendChild(chk); card.appendChild(main);
    blocksBox.appendChild(card);
   });
  }
@@ -710,28 +803,16 @@ function renderLifeHabits() {
    var card = document.createElement("article");
    card.className = "hwcard";
    var chk = document.createElement("input");
-   chk.type = "checkbox";
-   chk.className = "hwcheck";
-   chk.checked = done;
-   chk.onchange = function () {
-    toggleLifeHabitDone(dKey, h.id);
-    renderLifeHabits();
-    renderLifeStats();
-    renderIsland();
-   };
+   chk.type = "checkbox"; chk.className = "hwcheck"; chk.checked = done;
+   chk.onchange = function () { toggleLifeHabitDone(dKey, h.id); renderLifeHabits(); renderLifeStats(); renderIsland(); };
    var main = document.createElement("div");
    main.innerHTML = "<div class='hwtitle'" + (done ? " style='text-decoration:line-through'" : "") + ">" + esc(h.icon + " " + h.name) + "</div><div class='hwmeta'><span class='streak-pill'>🔥 " + streak + " j de suite</span><span class='hwtag " + (done ? "done" : "pending") + "'>" + (done ? "Fait aujourd’hui" : "À faire") + "</span></div>";
-   var acts = document.createElement("div");
-   acts.className = "hwacts";
-   var edBtn = document.createElement("button");
-   edBtn.type = "button";
-   edBtn.textContent = "✏️";
+   var acts = document.createElement("div"); acts.className = "hwacts";
+   var edBtn = document.createElement("button"); edBtn.type = "button"; edBtn.textContent = "✏️";
    edBtn.setAttribute("aria-label", "Modifier " + h.name);
    edBtn.onclick = function () { openLifeHabitModal(h.id); };
    acts.appendChild(edBtn);
-   card.appendChild(chk);
-   card.appendChild(main);
-   card.appendChild(acts);
+   card.appendChild(chk); card.appendChild(main); card.appendChild(acts);
    habitsBox.appendChild(card);
   });
  }
@@ -742,14 +823,8 @@ function renderLifeHabits() {
   var card = document.createElement("div");
   card.className = "life-preset-card";
   card.innerHTML = "<div class='life-preset-top'><span class='life-preset-ic' style='background:" + preset.color + ";color:" + fgOf(preset.color) + "'>" + esc(preset.icon) + "</span><strong>" + esc(preset.name) + "</strong></div><div class='life-preset-actions'><button type='button' data-add-plan>＋ Planning 7j</button><button type='button' data-add-hab>＋ Habitude</button></div>";
-  card.querySelector("[data-add-plan]").onclick = function () {
-   var catId = ensureLifePresetCategory(preset);
-   render();
-   openB(-1, todayNum(), 18, catId);
-  };
-  card.querySelector("[data-add-hab]").onclick = function () {
-   addLifeHabitFromPreset(preset);
-  };
+  card.querySelector("[data-add-plan]").onclick = function () { var catId = ensureLifePresetCategory(preset); render(); openB(-1, todayNum(), 18, catId); };
+  card.querySelector("[data-add-hab]").onclick = function () { addLifeHabitFromPreset(preset); };
   grid.appendChild(card);
  });
 }
@@ -766,33 +841,26 @@ function currentWeekDates() {
 function renderLifeStats() {
  var week = currentWeekDates(), prog = todayLifeProgress();
  var totalWeekExpected = 0, totalWeekDone = 0, barsHtml = "";
-
  week.forEach(function (w) {
   var dayBlocks = lifeData.B.filter(function (b) { return b[0] === w.day && lifeData.S[b[1]]; });
   var doneBlocks = dayBlocks.filter(function (b) { return isLifeBlockDone(w.key, b); }).length;
   var doneHabits = lifeData.habits.filter(function (h) { return isLifeHabitDone(w.key, h.id); }).length;
-  var expected = dayBlocks.length + lifeData.habits.length;
-  var done = doneBlocks + doneHabits;
-  totalWeekExpected += expected;
-  totalWeekDone += done;
+  var expected = dayBlocks.length + lifeData.habits.length, done = doneBlocks + doneHabits;
+  totalWeekExpected += expected; totalWeekDone += done;
   var pct = expected ? Math.round((done / expected) * 100) : 0;
   barsHtml += "<div class='life-day-bar'><div class='life-bar-track'><div class='life-bar-fill' style='height:" + pct + "%'></div></div><strong>" + w.label + "</strong><span>" + done + "/" + expected + "</span></div>";
  });
-
  var weekPct = totalWeekExpected ? Math.round((totalWeekDone / totalWeekExpected) * 100) : 0;
  var plannedHours = lifeData.B.reduce(function (a, b) { return a + (b[3] - b[2]); }, 0);
-
  $("lifeStatsSummary").innerHTML =
   "<div class='grade-stat'><strong>" + (prog.total ? prog.done + "/" + prog.total : "0") + "</strong><span>Accompli aujourd’hui</span></div>" +
   "<div class='grade-stat'><strong>" + weekPct + "%</strong><span>Régularité semaine (" + totalWeekDone + "/" + totalWeekExpected + ")</span></div>" +
   "<div class='grade-stat'><strong>" + (Math.round(plannedHours * 10) / 10) + " h</strong><span>Temps planifié (7 jours)</span></div>";
-
  $("lifeWeekBars").innerHTML = barsHtml;
 
  var breakdownHtml = "";
  Object.keys(lifeData.S).forEach(function (catId) {
-  var s = lifeData.S[catId];
-  var blocks = lifeData.B.filter(function (b) { return b[1] === catId; });
+  var s = lifeData.S[catId], blocks = lifeData.B.filter(function (b) { return b[1] === catId; });
   var hrs = blocks.reduce(function (a, b) { return a + (b[3] - b[2]); }, 0);
   breakdownHtml += "<div class='grade-row'><div><strong>" + esc(s[1] + " " + s[0]) + "</strong><small>" + blocks.length + " créneau(x) dans la semaine</small></div><strong>" + (Math.round(hrs * 10) / 10) + " h/sem</strong><span></span></div>";
  });
@@ -811,11 +879,7 @@ $("lifeHabitDelete").onclick = function () {
  var h = lifeData.habits.find(function (x) { return x.id === lifeHabitEditId; });
  if (h && confirm("Supprimer l’habitude « " + h.name + " » ?")) {
   lifeData.habits = lifeData.habits.filter(function (x) { return x.id !== lifeHabitEditId; });
-  saveLifeData();
-  $("dLifeHabit").close();
-  renderLifeHabits();
-  renderLifeStats();
-  renderIsland();
+  saveLifeData(); $("dLifeHabit").close(); renderLifeHabits(); renderLifeStats(); renderIsland();
  }
 };
 $("lifeHabitForm").onsubmit = function (e) {
@@ -828,18 +892,8 @@ $("lifeHabitForm").onsubmit = function (e) {
  } else {
   lifeData.habits.push({ id: "hab-" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), name: name, icon: icon, color: color });
  }
- saveLifeData();
- $("dLifeHabit").close();
- renderLifeHabits();
- renderLifeStats();
- renderIsland();
+ saveLifeData(); $("dLifeHabit").close(); renderLifeHabits(); renderLifeStats(); renderIsland();
 };
-
-/* ============================================================================
-   PARTIE 2 — MODULES MÉTIER
-   (anciennement script.js)
-   ============================================================================ */
-
 /* ---- Devoirs à faire & rappels locaux (Univers Scolaire) ---- */
 var HOMEWORK_KEY = "edt-homework-v1", homework = [], homeworkEditId = null, homeworkFilter = "upcoming";
 var REMINDER_SETTINGS_KEY = "edt-homework-reminders-v1", REMINDER_SENT_KEY = "edt-homework-reminders-sent-v1";
@@ -910,6 +964,7 @@ function registerAppServiceWorker() {
   swRegistration = reg;
   swState = "ready";
   swError = "";
+  watchServiceWorkerRegistration(reg);
   updateReminderUI();
   return reg;
  }).catch(function (err) {
@@ -934,21 +989,14 @@ function enableHomeworkReminders() {
    }
    var settings = readReminderSettings();
    settings.enabled = true;
-   if (!saveReminderSettings(settings)) {
-    reminderStatus("Impossible d’enregistrer ce réglage sur l’appareil.");
-    return;
-   }
+   if (!saveReminderSettings(settings)) { reminderStatus("Impossible d’enregistrer ce réglage sur l’appareil."); return; }
    updateReminderUI();
    showLocalReminder("Rappels activés", "Les échéances seront vérifiées pendant l’utilisation de l’application.", "homework-reminders-enabled").catch(function () {
-    reminderStatus("Autorisation accordée, mais la notification de confirmation n’a pas pu être affichée. Réessaie le test après le chargement du service.");
+    reminderStatus("Autorisation accordée, mais la notification de confirmation n’a pas pu être affichée.");
    });
    checkHomeworkReminders();
-  }).catch(function () {
-   reminderStatus("Le navigateur n’a pas pu demander l’autorisation. Réessaie depuis les réglages du site.");
-  });
- } catch (e) {
-  reminderStatus("Impossible de demander l’autorisation dans ce navigateur.");
- }
+  }).catch(function () { reminderStatus("Le navigateur n’a pas pu demander l’autorisation."); });
+ } catch (e) { reminderStatus("Impossible de demander l’autorisation dans ce navigateur."); }
 }
 
 function testHomeworkReminder() {
@@ -1008,7 +1056,12 @@ function startReminderChecks() {
  if (reminderTimer) clearInterval(reminderTimer);
  checkHomeworkReminders();
  reminderTimer = setInterval(checkHomeworkReminders, 60000);
- document.addEventListener("visibilitychange", function () { if (!document.hidden) checkHomeworkReminders(); });
+ document.addEventListener("visibilitychange", function () {
+  if (!document.hidden) {
+   checkHomeworkReminders();
+   if (swRegistration && swRegistration.update) swRegistration.update().catch(function () {});
+  }
+ });
  window.addEventListener("pageshow", checkHomeworkReminders);
  updateReminderUI();
 }
@@ -1024,9 +1077,7 @@ function loadHomework() {
   if (!raw) { homework = []; return; }
   var parsed = JSON.parse(raw);
   homework = Array.isArray(parsed) ? parsed.filter(function (x) { return x && typeof x.id === "string" && typeof x.title === "string"; }) : [];
- } catch (e) {
-  homework = [];
- }
+ } catch (e) { homework = []; }
 }
 
 function localDateTime(date, time) {
@@ -1053,10 +1104,7 @@ function openPhotoDB() {
  return new Promise(function (resolve, reject) {
   if (!window.indexedDB) { reject(new Error("IndexedDB indisponible")); return; }
   var req = indexedDB.open(PHOTO_DB, 1);
-  req.onupgradeneeded = function () {
-   var db = req.result;
-   if (!db.objectStoreNames.contains(PHOTO_STORE)) db.createObjectStore(PHOTO_STORE);
-  };
+  req.onupgradeneeded = function () { var db = req.result; if (!db.objectStoreNames.contains(PHOTO_STORE)) db.createObjectStore(PHOTO_STORE); };
   req.onsuccess = function () { resolve(req.result); };
   req.onerror = function () { reject(req.error || new Error("Ouverture IndexedDB impossible")); };
  });
@@ -1065,8 +1113,7 @@ function openPhotoDB() {
 function photoDBAction(mode, id, value) {
  return openPhotoDB().then(function (db) {
   return new Promise(function (resolve, reject) {
-   var tx = db.transaction(PHOTO_STORE, mode === "get" ? "readonly" : "readwrite");
-   var store = tx.objectStore(PHOTO_STORE);
+   var tx = db.transaction(PHOTO_STORE, mode === "get" ? "readonly" : "readwrite"), store = tx.objectStore(PHOTO_STORE);
    var req = mode === "put" ? store.put(value, id) : mode === "delete" ? store.delete(id) : store.get(id);
    req.onsuccess = function () { resolve(req.result); };
    req.onerror = function () { reject(req.error || new Error("Erreur photo")); };
@@ -1087,8 +1134,7 @@ function compressPhoto(file) {
    var img = new Image();
    img.onerror = function () { reject(new Error("Image illisible.")); };
    img.onload = function () {
-    var max = 1400, scale = Math.min(1, max / Math.max(img.width, img.height));
-    var canvas = document.createElement("canvas");
+    var max = 1400, scale = Math.min(1, max / Math.max(img.width, img.height)), canvas = document.createElement("canvas");
     canvas.width = Math.max(1, Math.round(img.width * scale));
     canvas.height = Math.max(1, Math.round(img.height * scale));
     var ctx = canvas.getContext("2d");
@@ -1102,21 +1148,13 @@ function compressPhoto(file) {
  });
 }
 
-function setupPhotoPreview(data) {
- var img = $("hwPhotoPreview");
- img.src = data || "";
- img.style.display = data ? "block" : "none";
-}
+function setupPhotoPreview(data) { var img = $("hwPhotoPreview"); img.src = data || ""; img.style.display = data ? "block" : "none"; }
 
 function openHomework(id) {
  var keys = Object.keys(S).filter(function (k) { return k !== "free"; });
  if (!keys.length) { alert("Ajoute d'abord une matière dans la gestion des matières."); return; }
- homeworkEditId = id || null;
- pendingPhotoData = null;
- var token = ++photoLoadToken;
- $("hwPhoto").value = "";
- setupPhotoPreview(null);
- $("hwPhotoRemove").style.display = "none";
+ homeworkEditId = id || null; pendingPhotoData = null; var token = ++photoLoadToken;
+ $("hwPhoto").value = ""; setupPhotoPreview(null); $("hwPhotoRemove").style.display = "none";
  var x = id ? homework.find(function (y) { return y.id === id; }) : null;
  $("hwSubject").innerHTML = keys.map(function (k) { return '<option value="' + esc(k) + '">' + esc(S[k][1] + " " + S[k][0]) + "</option>"; }).join("");
  $("hwDialogTitle").textContent = x ? "✏️ Modifier le devoir" : "＋ Ajouter un devoir";
@@ -1127,39 +1165,29 @@ function openHomework(id) {
  $("hwTime").value = x ? (x.dueTime || "") : "";
  $("hwPriority").value = x ? x.priority || "medium" : "medium";
  $("hwNotes").value = x ? x.notes || "" : "";
- $("hwError").textContent = "";
- $("hwDelete").style.display = x ? "" : "none";
+ $("hwError").textContent = ""; $("hwDelete").style.display = x ? "" : "none";
  $("dH").showModal();
  if (x) {
   photoDBAction("get", x.id).then(function (data) {
    if (token !== photoLoadToken) return;
-   if (data) {
-    pendingPhotoData = data;
-    setupPhotoPreview(data);
-    $("hwPhotoRemove").style.display = "";
-   }
+   if (data) { pendingPhotoData = data; setupPhotoPreview(data); $("hwPhotoRemove").style.display = ""; }
   }).catch(function () {});
  }
 }
 
 function refreshHomeworkSubjectFilter() {
- var f = $("hwSubjectFilter");
- if (!f) return;
+ var f = $("hwSubjectFilter"); if (!f) return;
  var current = f.value;
  f.innerHTML = '<option value="">Toutes les matières</option>';
  Object.keys(S).forEach(function (id) {
   if (id === "free") return;
-  var o = document.createElement("option");
-  o.value = id;
-  o.textContent = subjectLabel(id);
-  f.appendChild(o);
+  var o = document.createElement("option"); o.value = id; o.textContent = subjectLabel(id); f.appendChild(o);
  });
  if (Array.prototype.some.call(f.options, function (o) { return o.value === current; })) f.value = current;
 }
 
 function renderHomework() {
- var pending = homework.filter(function (x) { return x.status !== "done"; });
- var overdue = pending.filter(homeworkIsOverdue);
+ var pending = homework.filter(function (x) { return x.status !== "done"; }), overdue = pending.filter(homeworkIsOverdue);
  $("hwStats").innerHTML = "<div class='hwstat'><strong>" + pending.length + "</strong><span>À terminer</span></div><div class='hwstat'><strong>" + overdue.length + "</strong><span>En retard</span></div><div class='hwstat'><strong>" + homework.filter(function (x) { return x.status === "done"; }).length + "</strong><span>Terminés</span></div>";
 
  var searchText = (($("hwSearch") && $("hwSearch").value) || "").trim().toLocaleLowerCase();
@@ -1179,13 +1207,10 @@ function renderHomework() {
  if (!list.length) {
   var msg = (searchText || subjectFilter)
    ? "Aucun devoir ne correspond à ta recherche ou à ce filtre."
-   : homeworkFilter === "overdue"
-    ? "Aucun devoir en retard. Bien joué ! 🎉"
-    : homeworkFilter === "done"
-     ? "Aucun devoir terminé pour le moment."
-     : homeworkFilter === "upcoming"
-      ? "Tout est à jour ! Ajoute un devoir quand tu en reçois un. ✨"
-      : "Aucun devoir enregistré pour le moment.";
+   : homeworkFilter === "overdue" ? "Aucun devoir en retard. Bien joué ! 🎉"
+   : homeworkFilter === "done" ? "Aucun devoir terminé pour le moment."
+   : homeworkFilter === "upcoming" ? "Tout est à jour ! Ajoute un devoir quand tu en reçois un. ✨"
+   : "Aucun devoir enregistré pour le moment.";
   $("hwList").innerHTML = "<div class='hwempty'><div style='font-size:2rem'>📝</div><p>" + msg + "</p></div>";
   return;
  }
@@ -1194,90 +1219,43 @@ function renderHomework() {
   var over = homeworkIsOverdue(x), done = x.status === "done", card = document.createElement("article");
   card.className = "hwcard";
   var check = document.createElement("input");
-  check.type = "checkbox";
-  check.className = "hwcheck";
-  check.checked = done;
+  check.type = "checkbox"; check.className = "hwcheck"; check.checked = done;
   check.setAttribute("aria-label", (done ? "Marquer comme à faire : " : "Marquer comme terminé : ") + x.title);
-  check.onchange = function () { x.status = check.checked ? "done" : "pending"; saveHomework(); renderHomework(); render(); };
+  check.onchange = function () { x.status = check.checked ? "done" : "pending"; saveHomework(); renderHomework(); render(); renderRecommendations(); };
 
   var main = document.createElement("div");
-  var title = document.createElement("div");
-  title.className = "hwtitle";
-  title.textContent = x.title;
+  var title = document.createElement("div"); title.className = "hwtitle"; title.textContent = x.title;
   if (done) title.style.textDecoration = "line-through";
-
-  var meta = document.createElement("div");
-  meta.className = "hwmeta";
-  var subj = document.createElement("span");
-  subj.textContent = subjectLabel(x.subjectId);
-  meta.appendChild(subj);
-  var due = document.createElement("span");
-  due.textContent = "📅 " + niceDate(x.dueDate) + (x.dueTime ? " · " + x.dueTime : "");
-  meta.appendChild(due);
-
-  var tags = document.createElement("div");
-  tags.className = "hwmeta";
-  var pr = document.createElement("span");
-  pr.className = "hwtag " + (x.priority || "medium");
-  pr.textContent = { high: "Priorité haute", medium: "Priorité normale", low: "Priorité basse" }[x.priority] || "Priorité normale";
-  tags.appendChild(pr);
-  var st = document.createElement("span");
-  st.className = "hwtag " + (done ? "done" : over ? "overdue" : "");
-  st.textContent = done ? "Terminé" : over ? "En retard" : "À faire";
-  tags.appendChild(st);
-
-  main.appendChild(title);
-  main.appendChild(meta);
-  main.appendChild(tags);
-  if (x.notes) {
-   var note = document.createElement("div");
-   note.className = "hwdesc";
-   note.textContent = x.notes;
-   main.appendChild(note);
-  }
+  var meta = document.createElement("div"); meta.className = "hwmeta";
+  var subj = document.createElement("span"); subj.textContent = subjectLabel(x.subjectId); meta.appendChild(subj);
+  var due = document.createElement("span"); due.textContent = "📅 " + niceDate(x.dueDate) + (x.dueTime ? " · " + x.dueTime : ""); meta.appendChild(due);
+  var tags = document.createElement("div"); tags.className = "hwmeta";
+  var pr = document.createElement("span"); pr.className = "hwtag " + (x.priority || "medium"); pr.textContent = { high: "Priorité haute", medium: "Priorité normale", low: "Priorité basse" }[x.priority] || "Priorité normale"; tags.appendChild(pr);
+  var st = document.createElement("span"); st.className = "hwtag " + (done ? "done" : over ? "overdue" : ""); st.textContent = done ? "Terminé" : over ? "En retard" : "À faire"; tags.appendChild(st);
+  main.appendChild(title); main.appendChild(meta); main.appendChild(tags);
+  if (x.notes) { var note = document.createElement("div"); note.className = "hwdesc"; note.textContent = x.notes; main.appendChild(note); }
   photoDBAction("get", x.id).then(function (data) {
    if (data && card.isConnected) {
-    var im = document.createElement("img");
-    im.className = "hwphoto";
-    im.src = data;
-    im.alt = "Photo de l’exercice : " + x.title;
+    var im = document.createElement("img"); im.className = "hwphoto"; im.src = data; im.alt = "Photo de l’exercice : " + x.title;
     im.onclick = function () {
      var w = window.open();
-     if (w) {
-      w.document.title = "Photo du devoir";
-      var big = w.document.createElement("img");
-      big.src = data;
-      big.style.maxWidth = "100%";
-      big.style.height = "auto";
-      w.document.body.appendChild(big);
-     }
+     if (w) { w.document.title = "Photo du devoir"; var big = w.document.createElement("img"); big.src = data; big.style.maxWidth = "100%"; big.style.height = "auto"; w.document.body.appendChild(big); }
     };
     main.appendChild(im);
    }
   }).catch(function () {});
 
-  var acts = document.createElement("div");
-  acts.className = "hwacts";
-  var edit = document.createElement("button");
-  edit.type = "button";
-  edit.textContent = "✏️";
-  edit.title = "Modifier le devoir";
-  edit.setAttribute("aria-label", "Modifier " + x.title);
-  edit.onclick = function () { openHomework(x.id); };
-  acts.appendChild(edit);
-
-  card.appendChild(check);
-  card.appendChild(main);
-  card.appendChild(acts);
-  $("hwList").appendChild(card);
+  var acts = document.createElement("div"); acts.className = "hwacts";
+  var edit = document.createElement("button"); edit.type = "button"; edit.textContent = "✏️"; edit.title = "Modifier le devoir"; edit.setAttribute("aria-label", "Modifier " + x.title);
+  edit.onclick = function () { openHomework(x.id); }; acts.appendChild(edit);
+  card.appendChild(check); card.appendChild(main); card.appendChild(acts); $("hwList").appendChild(card);
  });
 }
 
 $("hwAdd").onclick = function () { openHomework(null); };
 $("hwCancel").onclick = function () { $("dH").close(); };
 $("hwFilters").onclick = function (e) {
- var b = e.target.closest("button[data-filter]");
- if (!b) return;
+ var b = e.target.closest("button[data-filter]"); if (!b) return;
  homeworkFilter = b.dataset.filter;
  [].forEach.call($("hwFilters").querySelectorAll("button"), function (x) { x.classList.toggle("on", x === b); });
  renderHomework();
@@ -1288,27 +1266,12 @@ $("reminderEnable").onclick = enableHomeworkReminders;
 $("reminderTest").onclick = testHomeworkReminder;
 
 $("hwPhoto").onchange = function () {
- var file = this.files && this.files[0];
- if (!file) return;
+ var file = this.files && this.files[0]; if (!file) return;
  $("hwError").textContent = "Compression de la photo…";
- compressPhoto(file).then(function (data) {
-  pendingPhotoData = data;
-  setupPhotoPreview(data);
-  $("hwPhotoRemove").style.display = "";
-  $("hwError").textContent = "";
- }).catch(function (err) {
-  pendingPhotoData = null;
-  setupPhotoPreview(null);
-  $("hwError").textContent = err.message || "Impossible de traiter la photo.";
-  $("hwPhoto").value = "";
- });
+ compressPhoto(file).then(function (data) { pendingPhotoData = data; setupPhotoPreview(data); $("hwPhotoRemove").style.display = ""; $("hwError").textContent = ""; })
+  .catch(function (err) { pendingPhotoData = null; setupPhotoPreview(null); $("hwError").textContent = err.message || "Impossible de traiter la photo."; $("hwPhoto").value = ""; });
 };
-$("hwPhotoRemove").onclick = function () {
- pendingPhotoData = "";
- $("hwPhoto").value = "";
- setupPhotoPreview(null);
- this.style.display = "none";
-};
+$("hwPhotoRemove").onclick = function () { pendingPhotoData = ""; $("hwPhoto").value = ""; setupPhotoPreview(null); this.style.display = "none"; };
 $("hwForm").onsubmit = function (e) {
  e.preventDefault();
  var title = $("hwTitle").value.trim(), date = $("hwDate").value, time = $("hwTime").value, subjectId = $("hwSubject").value;
@@ -1318,205 +1281,106 @@ $("hwForm").onsubmit = function (e) {
  var old = homeworkEditId ? homework.find(function (x) { return x.id === homeworkEditId; }) : null;
  var item = {
   id: old ? old.id : ("hw-" + Date.now().toString(36) + "-" + Math.random().toString(36).slice(2, 8)),
-  subjectId: subjectId,
-  title: title,
-  dueDate: date,
-  dueTime: time,
-  priority: $("hwPriority").value,
-  status: old ? old.status : "pending",
-  notes: $("hwNotes").value.trim(),
-  createdAt: old ? old.createdAt : new Date().toISOString(),
-  updatedAt: new Date().toISOString()
+  subjectId: subjectId, title: title, dueDate: date, dueTime: time, priority: $("hwPriority").value,
+  status: old ? old.status : "pending", notes: $("hwNotes").value.trim(),
+  createdAt: old ? old.createdAt : new Date().toISOString(), updatedAt: new Date().toISOString()
  };
- var saveBtn = $("hwSave");
- saveBtn.disabled = true;
- saveBtn.textContent = "Enregistrement…";
- var photoJob = pendingPhotoData === null
-  ? Promise.resolve("keep")
-  : pendingPhotoData === ""
-   ? photoDBAction("delete", item.id).then(function () { return null; })
-   : photoDBAction("put", item.id, pendingPhotoData).then(function () { return true; });
+ var saveBtn = $("hwSave"); saveBtn.disabled = true; saveBtn.textContent = "Enregistrement…";
+ var photoJob = pendingPhotoData === null ? Promise.resolve("keep") : pendingPhotoData === "" ? photoDBAction("delete", item.id).then(function () { return null; }) : photoDBAction("put", item.id, pendingPhotoData).then(function () { return true; });
  photoJob.then(function () {
-  if (old) homework[homework.indexOf(old)] = item;
-  else homework.push(item);
+  if (old) homework[homework.indexOf(old)] = item; else homework.push(item);
   if (saveHomework()) {
-   $("dH").close();
-   homeworkFilter = "all";
+   $("dH").close(); homeworkFilter = "all";
    [].forEach.call($("hwFilters").querySelectorAll("button"), function (b) { b.classList.toggle("on", b.dataset.filter === "all"); });
-   render();
-   showAppView("homework");
-  } else if (!old) {
-   homework = homework.filter(function (y) { return y.id !== item.id; });
-  }
- }).catch(function () {
-  $("hwError").textContent = "Impossible de sauvegarder la photo sur cet appareil. Essaie une image plus petite.";
- }).finally(function () {
-  saveBtn.disabled = false;
-  saveBtn.textContent = "Enregistrer";
- });
+   render(); renderRecommendations(); showAppView("homework");
+  } else if (!old) homework = homework.filter(function (y) { return y.id !== item.id; });
+ }).catch(function () { $("hwError").textContent = "Impossible de sauvegarder la photo sur cet appareil. Essaie une image plus petite."; })
+  .finally(function () { saveBtn.disabled = false; saveBtn.textContent = "Enregistrer"; });
 };
 $("hwDelete").onclick = function () {
- var x = homework.find(function (y) { return y.id === homeworkEditId; });
- if (!x) return;
+ var x = homework.find(function (y) { return y.id === homeworkEditId; }); if (!x) return;
  if (confirm("Supprimer le devoir « " + x.title + " » ?")) {
   homework = homework.filter(function (y) { return y.id !== homeworkEditId; });
   photoDBAction("delete", homeworkEditId).catch(function () {});
-  if (saveHomework()) { $("dH").close(); renderHomework(); render(); }
+  if (saveHomework()) { $("dH").close(); renderHomework(); render(); renderRecommendations(); }
  }
 };
 
-/* ---- Éditeur de créneaux (partagé Univers 1 & Univers 2 sans conflit) ---- */
+/* ---- Éditeur de créneaux & matières (partagé Univers 1 & Univers 2) ---- */
 function openB(i, presetDay, presetStart, presetCatId) {
- var curS = activeS(), curB = activeB(), days = activeDays();
- var keys = Object.keys(curS);
- if (!keys.length) {
-  alert("Ajoute d’abord au moins une activité dans 🎨 (ou choisis-en une depuis « Habitudes & Suivi »).");
-  $("mat").click();
-  return;
- }
-
+ var curS = activeS(), curB = activeB(), days = activeDays(), keys = Object.keys(curS);
+ if (!keys.length) { alert("Ajoute d’abord au moins une activité dans 🎨 (ou choisis-en une depuis « Habitudes & Suivi »)."); $("mat").click(); return; }
  $("bsLab").textContent = isLife() ? "Activité" : "Matière";
  $("bs").innerHTML = keys.map(function (k) { return "<option value='" + esc(k) + "'>" + esc(curS[k][1]) + " " + esc(curS[k][0]) + "</option>"; }).join("");
  $("bd").innerHTML = days.map(function (n, j) { return "<option value='" + (j + 1) + "'>" + n + "</option>"; }).join("");
-
  ed = i;
  var dDay = (presetDay >= 1 && presetDay <= days.length) ? presetDay : sel;
- var dStart = Number.isFinite(presetStart) ? presetStart : 8;
- var dEnd = Math.min(23.5, dStart + 2);
+ var dStart = Number.isFinite(presetStart) ? presetStart : 8, dEnd = Math.min(23.5, dStart + 2);
  var dCat = (presetCatId && curS[presetCatId]) ? presetCatId : keys[0];
  var b = i >= 0 ? curB[i] : [dDay, dCat, dStart, dEnd];
-
- $("bt").textContent = i >= 0
-  ? (isLife() ? "✏️ Modifier l’activité" : "✏️ Modifier le cours")
-  : (isLife() ? "➕ Ajouter une activité" : "➕ Ajouter un cours");
- $("bs").value = b[1];
- $("bd").value = b[0];
- $("b1").value = t2s(b[2]);
- $("b2").value = t2s(b[3]);
- $("be").textContent = "";
- $("bdl").style.display = i >= 0 ? "" : "none";
- $("dB").showModal();
+ $("bt").textContent = i >= 0 ? (isLife() ? "✏️ Modifier l’activité" : "✏️ Modifier le cours") : (isLife() ? "➕ Ajouter une activité" : "➕ Ajouter un cours");
+ $("bs").value = b[1]; $("bd").value = b[0]; $("b1").value = t2s(b[2]); $("b2").value = t2s(b[3]);
+ $("be").textContent = ""; $("bdl").style.display = i >= 0 ? "" : "none"; $("dB").showModal();
 }
-
 $("add").onclick = function () { openB(-1); };
 $("bcx").onclick = function () { $("dB").close(); };
 $("bdl").onclick = function () {
- activeB().splice(ed, 1);
- saveActive();
- $("dB").close();
- render();
- if (isLife()) { renderLifeHabits(); renderLifeStats(); }
+ activeB().splice(ed, 1); saveActive(); $("dB").close(); render();
+ if (isLife()) { renderLifeHabits(); renderLifeStats(); } else renderRecommendations();
 };
 $("bsv").onclick = function () {
- var curS = activeS(), curB = activeB();
- var d = +$("bd").value, s = s2t($("b1").value), e = s2t($("b2").value), k = $("bs").value;
+ var curS = activeS(), curB = activeB(), d = +$("bd").value, s = s2t($("b1").value), e = s2t($("b2").value), k = $("bs").value;
  if (isNaN(s) || isNaN(e)) { $("be").textContent = "Choisis une heure de début et de fin."; return; }
  if (e <= s) { $("be").textContent = "La fin doit être après le début."; return; }
  var o = curB.filter(function (b, j) { return j != ed && b[0] == d && s < b[3] && e > b[2]; })[0];
  if (o) { $("be").textContent = "Ce créneau chevauche : " + curS[o[1]][0] + " (" + fh(o[2]) + " – " + fh(o[3]) + ")"; return; }
- var nb = [d, k, s, e];
- if (ed >= 0) curB[ed] = nb; else curB.push(nb);
- saveActive();
- sel = d;
- $("dB").close();
- render();
- if (isLife()) { renderLifeHabits(); renderLifeStats(); }
+ var nb = [d, k, s, e]; if (ed >= 0) curB[ed] = nb; else curB.push(nb);
+ saveActive(); sel = d; $("dB").close(); render();
+ if (isLife()) { renderLifeHabits(); renderLifeStats(); } else renderRecommendations();
 };
 
-/* ---- Éditeur de matières / activités (partagé Univers 1 & Univers 2) ---- */
 var PAL = ["#10B981", "#06B6D4", "#3B82F6", "#8B5CF6", "#F59E0B", "#EC4899", "#E76F51", "#16A085"];
-function row(k, s) {
- return "<div class='mr' data-k='" + esc(k) + "'><input class='me' maxlength='4' value=\"" + esc(s[1]) + "\"><input class='mn' placeholder='Nom' value=\"" + esc(s[0]) + "\"><input class='mc' type='color' value='" + esc(s[2]) + "'><button type='button' class='mx' title='Supprimer'>🗑️</button></div>";
-}
-
+function row(k, s) { return "<div class='mr' data-k='" + esc(k) + "'><input class='me' maxlength='4' value=\"" + esc(s[1]) + "\"><input class='mn' placeholder='Nom' value=\"" + esc(s[0]) + "\"><input class='mc' type='color' value='" + esc(s[2]) + "'><button type='button' class='mx' title='Supprimer'>🗑️</button></div>"; }
 $("mat").onclick = function () {
  var curS = activeS();
  $("mt").textContent = isLife() ? "🎨 Mes activités (7j)" : "🎨 Mes matières";
- $("ms").textContent = isLife()
-  ? "Ajoute ou personnalise les catégories de ton planning 7 jours."
-  : "Change le nom, l'emoji ou la couleur, ajoute-en de nouvelles.";
+ $("ms").textContent = isLife() ? "Ajoute ou personnalise les catégories de ton planning 7 jours." : "Change le nom, l'emoji ou la couleur, ajoute-en de nouvelles.";
  $("ml").innerHTML = Object.keys(curS).filter(function (k) { return k != "free"; }).map(function (k) { return row(k, curS[k]); }).join("");
  $("dM").showModal();
 };
-
 $("madd").onclick = function () {
- var d = document.createElement("div");
- d.innerHTML = row("", ["", isLife() ? "🌿" : "📚", PAL[Math.floor(Math.random() * PAL.length)]]);
- $("ml").appendChild(d.firstChild);
- $("ml").scrollTop = 9999;
+ var d = document.createElement("div"); d.innerHTML = row("", ["", isLife() ? "🌿" : "📚", PAL[Math.floor(Math.random() * PAL.length)]]);
+ $("ml").appendChild(d.firstChild); $("ml").scrollTop = 9999;
 };
-
 $("ml").onclick = function (e) {
  if (!e.target.classList.contains("mx")) return;
  var r = e.target.parentNode, k = r.dataset.k;
  if (k) {
-  var curS = activeS(), curB = activeB();
-  var n = curB.filter(function (b) { return b[1] == k; }).length;
+  var curS = activeS(), curB = activeB(), n = curB.filter(function (b) { return b[1] == k; }).length;
   if (n && !confirm("Cette catégorie a " + n + " créneau(x) dans ta semaine. La supprimer supprimera aussi ces créneaux. Continuer ?")) return;
   delete curS[k];
-  if (isLife()) lifeData.B = lifeData.B.filter(function (b) { return b[1] != k; });
-  else B = B.filter(function (b) { return b[1] != k; });
+  if (isLife()) lifeData.B = lifeData.B.filter(function (b) { return b[1] != k; }); else B = B.filter(function (b) { return b[1] != k; });
  }
  r.remove();
 };
-
 $("mok").onclick = function () {
  var curS = activeS();
  [].forEach.call($("ml").children, function (r) {
   var k = r.dataset.k, n = r.querySelector(".mn").value.trim(), e = r.querySelector(".me").value.trim() || (isLife() ? "🌿" : "📚"), c = r.querySelector(".mc").value;
   if (!n) return;
-  if (k) {
-   var s = curS[k];
-   if (!s) return;
-   if (s[2] != c) { s[2] = c; s[3] = fgOf(c); }
-   s[0] = n;
-   s[1] = e;
-  } else {
-   curS["s" + Date.now() + Math.floor(Math.random() * 999)] = [n, e, c, fgOf(c), "bob"];
-  }
+  if (k) { var s = curS[k]; if (!s) return; if (s[2] != c) { s[2] = c; s[3] = fgOf(c); } s[0] = n; s[1] = e; }
+  else curS["s" + Date.now() + Math.floor(Math.random() * 999)] = [n, e, c, fgOf(c), "bob"];
  });
- saveActive();
- $("dM").close();
- render();
- if (!isLife()) {
-  refreshHomeworkSubjectFilter();
-  renderHomework();
-  syncGradeSubjects();
-  renderGrades();
-  if (!$("gradeCoefficients").hidden) renderCoefficients();
-  renderRecommendations();
- } else {
-  renderLifeHabits();
-  renderLifeStats();
- }
+ saveActive(); $("dM").close(); render();
+ if (!isLife()) { refreshHomeworkSubjectFilter(); renderHomework(); syncGradeSubjects(); renderGrades(); if (!$("gradeCoefficients").hidden) renderCoefficients(); renderRecommendations(); }
+ else { renderLifeHabits(); renderLifeStats(); }
 };
-
 $("mrs").onclick = function () {
- var msg = isLife()
-  ? "Vider complètement l’univers Libre & Habitudes (planning 7j, habitudes et historique) ?"
-  : "Remettre l'emploi du temps scolaire d'origine ? Tes modifications de créneaux/matières seront perdues.";
+ var msg = isLife() ? "Vider complètement l’univers Libre & Habitudes (planning 7j, habitudes et historique) ?" : "Remettre l'emploi du temps scolaire d'origine ? Tes modifications de créneaux/matières seront perdues.";
  if (!confirm(msg)) return;
- if (isLife()) {
-  try { localStorage.removeItem(LIFE_KEY); } catch (e) {}
-  loadLifeData();
-  $("dM").close();
-  render();
-  renderLifeHabits();
-  renderLifeStats();
- } else {
-  try { localStorage.removeItem("edt-data"); } catch (e) {}
-  load();
-  refreshHomeworkSubjectFilter();
-  $("dM").close();
-  render();
-  renderHomework();
-  syncGradeSubjects();
-  renderGrades();
-  if (!$("gradeCoefficients").hidden) renderCoefficients();
-  renderRecommendations();
- }
+ if (isLife()) { try { localStorage.removeItem(LIFE_KEY); } catch (e) {} loadLifeData(); $("dM").close(); render(); renderLifeHabits(); renderLifeStats(); }
+ else { try { localStorage.removeItem("edt-data"); } catch (e) {} load(); refreshHomeworkSubjectFilter(); $("dM").close(); render(); renderHomework(); syncGradeSubjects(); renderGrades(); if (!$("gradeCoefficients").hidden) renderCoefficients(); renderRecommendations(); }
 };
-
 $("prt").onclick = function () { window.print(); };
 $("th").onclick = function () {
  var r = document.documentElement, dk = r.dataset.theme ? r.dataset.theme == "dark" : matchMedia("(prefers-color-scheme:dark)").matches;
@@ -1524,8 +1388,7 @@ $("th").onclick = function () {
  try { localStorage.setItem("edt-th", r.dataset.theme); } catch (e) {}
 };
 try { var sv = localStorage.getItem("edt-th"); if (sv) document.documentElement.dataset.theme = sv; } catch (e) {}
-
-/* ---- Suivi des notes semestriel & Recommandations (Univers Scolaire) ---- */
+/* ---- Suivi des notes semestriel & Recommandations en temps réel ---- */
 var GRADE_SUBJECTS = [];
 var GRADE_DEFAULT_COEFFICIENTS = { elec: 4, est: 2, tech: 2, tp: 5, math: 4, fr: 3, ang: 2, phy: 4, eps: 2, dess: 4, philo: 1, leg: 1 };
 var GRADE_LEGACY_NAMES = {
@@ -1556,8 +1419,7 @@ function resolveGradeSubjectId(id) {
  return found || id;
 }
 function syncGradeSubjects() {
- var seen = {};
- GRADE_SUBJECTS = [];
+ var seen = {}; GRADE_SUBJECTS = [];
  Object.keys(S).forEach(function (id) {
   if (id === "free") return;
   seen[id] = true;
@@ -1577,9 +1439,7 @@ function loadGrades() {
   grades = Array.isArray(a) ? a.filter(function (x) {
    return x && typeof x.id === "string" && typeof x.subjectId === "string" && Number.isFinite(Number(x.value)) && Number(x.value) >= 0 && Number(x.value) <= 20;
   }).map(function (x) {
-   var mapped = resolveGradeSubjectId(x.subjectId);
-   var type = normalizeGradeType(x.type);
-   var sem = normalizeSemester(x.semester);
+   var mapped = resolveGradeSubjectId(x.subjectId), type = normalizeGradeType(x.type), sem = normalizeSemester(x.semester);
    if (mapped !== x.subjectId || type !== x.type || sem !== x.semester) migrated = true;
    return Object.assign({}, x, { subjectId: mapped, type: type, semester: sem, value: Number(x.value) });
   }) : [];
@@ -1590,8 +1450,7 @@ function loadGrades() {
   if (g.type === "devoir1" || g.type === "devoir2") {
    var key = g.semester + "|" + g.subjectId + "|" + g.type;
    if (seenDevoir[key]) {
-    var alt = g.type === "devoir1" ? "devoir2" : "devoir1";
-    var altKey = g.semester + "|" + g.subjectId + "|" + alt;
+    var alt = g.type === "devoir1" ? "devoir2" : "devoir1", altKey = g.semester + "|" + g.subjectId + "|" + alt;
     migrated = true;
     if (!seenDevoir[altKey]) { seenDevoir[altKey] = true; return Object.assign({}, g, { type: alt }); }
     return Object.assign({}, g, { type: "interro" });
@@ -1601,10 +1460,8 @@ function loadGrades() {
   return g;
  });
 
- try {
-  var c = JSON.parse(localStorage.getItem(COEF_KEY) || "{}");
-  gradeCoefficients = c && typeof c === "object" && !Array.isArray(c) ? c : {};
- } catch (e) { gradeCoefficients = {}; }
+ try { var c = JSON.parse(localStorage.getItem(COEF_KEY) || "{}"); gradeCoefficients = c && typeof c === "object" && !Array.isArray(c) ? c : {}; }
+ catch (e) { gradeCoefficients = {}; }
  var migratedCoefs = {};
  Object.keys(gradeCoefficients).forEach(function (id) {
   var mapped = resolveGradeSubjectId(id);
@@ -1614,22 +1471,14 @@ function loadGrades() {
  gradeCoefficients = migratedCoefs;
  syncGradeSubjects();
  if (migrated) {
-  try {
-   localStorage.setItem(GRADE_KEY, JSON.stringify(grades));
-   localStorage.setItem(COEF_KEY, JSON.stringify(gradeCoefficients));
-  } catch (e) {}
+  try { localStorage.setItem(GRADE_KEY, JSON.stringify(grades)); localStorage.setItem(COEF_KEY, JSON.stringify(gradeCoefficients)); } catch (e) {}
  }
 }
 function saveGrades() {
  try { localStorage.setItem(GRADE_KEY, JSON.stringify(grades)); return true; }
  catch (e) { alert("Impossible d'enregistrer les notes sur cet appareil."); return false; }
 }
-function subjectName(id) {
- var s = GRADE_SUBJECTS.find(function (x) { return x.id === id; });
- if (s) return s.name;
- if (S[id]) return S[id][0];
- return GRADE_LEGACY_NAMES[id] || "Matière inconnue";
-}
+function subjectName(id) { var s = GRADE_SUBJECTS.find(function (x) { return x.id === id; }); return s ? s.name : (S[id] ? S[id][0] : (GRADE_LEGACY_NAMES[id] || "Matière inconnue")); }
 function coefficient(id) {
  var s = GRADE_SUBJECTS.find(function (x) { return x.id === id; });
  var n = Number(gradeCoefficients[id] !== undefined ? gradeCoefficients[id] : (s ? s.coef : 1));
@@ -1645,20 +1494,26 @@ function computeSubjectStats(subjectId, semester) {
  var d1Item = list.find(function (g) { return g.type === "devoir1"; }) || null;
  var d2Item = list.find(function (g) { return g.type === "devoir2"; }) || null;
  var moyInterros = interros.length ? interros.reduce(function (a, x) { return a + Number(x.value); }, 0) / interros.length : null;
- var d1 = d1Item ? Number(d1Item.value) : null;
- var d2 = d2Item ? Number(d2Item.value) : null;
+ var d1 = d1Item ? Number(d1Item.value) : null, d2 = d2Item ? Number(d2Item.value) : null;
  var hasAny = interros.length > 0 || d1 !== null || d2 !== null;
  var missing = [];
  if (!interros.length) missing.push("Interrogation(s)");
  if (d1 === null) missing.push("Devoir 1");
  if (d2 === null) missing.push("Devoir 2");
- var complete = missing.length === 0;
- var coef = coefficient(subjectId);
+ var complete = missing.length === 0, coef = coefficient(subjectId);
  var average = complete ? (moyInterros + d1 + d2) / 3 : null;
  var weighted = complete ? average * coef : null;
+
+ var parts = [];
+ if (moyInterros !== null) parts.push(moyInterros);
+ if (d1 !== null) parts.push(d1);
+ if (d2 !== null) parts.push(d2);
+ var trendAverage = parts.length ? parts.reduce(function (a, b) { return a + b; }, 0) / parts.length : null;
+
  return {
   subjectId: subjectId, coef: coef, interros: interros, moyInterros: moyInterros,
-  d1: d1, d2: d2, hasAny: hasAny, missing: missing, complete: complete, average: average, weighted: weighted
+  d1: d1, d2: d2, hasAny: hasAny, missing: missing, complete: complete,
+  average: average, weighted: weighted, trendAverage: trendAverage
  };
 }
 
@@ -1695,12 +1550,8 @@ function renderGrades() {
 
  var avgDisplay = summary.status === "ok" ? fmtGrade(summary.generalAverage) : summary.status === "waiting" ? "En attente" : "—";
  var avgSub = summary.status === "ok"
-  ? (summary.completeCount === summary.activeCount
-   ? "Officielle · " + fmtPoints(summary.totalWeighted) + " pts / " + summary.totalCoef + " coef."
-   : "Provisoire (" + summary.completeCount + "/" + summary.activeCount + " matières) · " + fmtPoints(summary.totalWeighted) + " / " + summary.totalCoef + " coef.")
-  : summary.status === "waiting"
-   ? "En attente : " + summary.startedIncomplete.length + " matière(s) incomplète(s)"
-   : "Saisis tes interrogations et tes 2 devoirs";
+  ? (summary.completeCount === summary.activeCount ? "Officielle · " + fmtPoints(summary.totalWeighted) + " pts / " + summary.totalCoef + " coef." : "Provisoire (" + summary.completeCount + "/" + summary.activeCount + " matières) · " + fmtPoints(summary.totalWeighted) + " / " + summary.totalCoef + " coef.")
+  : summary.status === "waiting" ? "En attente : " + summary.startedIncomplete.length + " matière(s) incomplète(s)" : "Saisis tes interrogations et tes 2 devoirs";
 
  $("gradeSummary").innerHTML =
   "<div class='grade-stat'><strong>" + avgDisplay + "</strong><span>Moyenne générale · Semestre " + activeSemester + " (" + avgSub + ")</span></div>" +
@@ -1714,16 +1565,12 @@ function renderGrades() {
   var d2Cell = st.d2 !== null ? fmtGrade(st.d2) : "<span class='grade-badge wait'>Manquant</span>";
   var moyCell, coefCell;
   if (st.complete) {
-   var cls = st.average < 10 ? "low" : "ok";
-   moyCell = "<span class='grade-badge " + cls + "'>" + fmtGrade(st.average) + "</span>";
+   moyCell = "<span class='grade-badge " + (st.average < 10 ? "low" : "ok") + "'>" + fmtGrade(st.average) + "</span>";
    coefCell = "<strong>" + fmtPoints(st.weighted) + "</strong>";
   } else if (st.hasAny) {
    moyCell = "<span class='grade-badge wait' title='Manque : " + esc(st.missing.join(", ")) + "'>En attente</span>";
    coefCell = "<span class='grade-badge wait'>En attente</span>";
-  } else {
-   moyCell = "—";
-   coefCell = "—";
-  }
+  } else { moyCell = "—"; coefCell = "—"; }
   return "<tr><td>" + esc(s.name) + (s.active ? "" : " <small>(ancienne matière)</small>") + "</td><td>" + (s.active ? st.coef : "—") + "</td><td>" + interroCell + "</td><td>" + d1Cell + "</td><td>" + d2Cell + "</td><td>" + moyCell + "</td><td>" + coefCell + "</td></tr>";
  }).join("");
 
@@ -1731,8 +1578,7 @@ function renderGrades() {
 
  var list = semGrades.slice().sort(function (a, b) { return (b.date || "").localeCompare(a.date || ""); });
  $("gradeList").innerHTML = list.length ? list.map(function (g) {
-  var badgeCls = g.type === "interro" ? "interro" : "devoir";
-  return "<div class='grade-row'><div><strong>" + esc(g.title) + "</strong> <span class='grade-badge " + badgeCls + "'>" + esc(gradeTypeLabel(g.type)) + "</span><small>" + esc(subjectName(g.subjectId)) + " · " + esc(g.date || "") + "</small></div><strong>" + Number(g.value).toLocaleString("fr-FR") + "/20</strong><span><button type='button' data-edit-grade='" + esc(g.id) + "' aria-label='Modifier'>✏️</button> <button type='button' data-delete-grade='" + esc(g.id) + "' aria-label='Supprimer'>🗑️</button></span></div>";
+  return "<div class='grade-row'><div><strong>" + esc(g.title) + "</strong> <span class='grade-badge " + (g.type === "interro" ? "interro" : "devoir") + "'>" + esc(gradeTypeLabel(g.type)) + "</span><small>" + esc(subjectName(g.subjectId)) + " · " + esc(g.date || "") + "</small></div><strong>" + Number(g.value).toLocaleString("fr-FR") + "/20</strong><span><button type='button' data-edit-grade='" + esc(g.id) + "' aria-label='Modifier'>✏️</button> <button type='button' data-delete-grade='" + esc(g.id) + "' aria-label='Supprimer'>🗑️</button></span></div>";
  }).join("") : "<div class='grade-empty'>Aucune note pour le Semestre " + activeSemester + ". Ajoute une interrogation ou un devoir.</div>";
 
  $("gradeSubject").innerHTML = GRADE_SUBJECTS.filter(function (s) { return s.active; }).map(function (s) {
@@ -1746,70 +1592,163 @@ function renderCoefficients() {
  }).join("") + "</tbody></table></div>";
 }
 
-function renderRecommendations() {
- $("recSemester").value = String(activeSemester);
- var summary = computeSemesterSummary(activeSemester);
- var cards = [];
+/* ---- Analyse temps réel : Surcharge mentale (U1 x U2) + Trajectoire ---- */
+function computeMentalLoad() {
+ var schoolHours = B.reduce(function (a, b) { return a + (b[3] - b[2]); }, 0);
+ var pendingHw = homework.filter(function (x) { return x.status !== "done"; });
+ var overdueHw = pendingHw.filter(homeworkIsOverdue).length;
+ var now = new Date(), in48h = new Date(now.getTime() + 48 * 3600 * 1000);
+ var urgentHw = pendingHw.filter(function (x) { var d = localDateTime(x.dueDate, x.dueTime); return d && d >= now && d <= in48h; }).length;
+ var lifeHours = lifeData.B.reduce(function (a, b) { return a + (b[3] - b[2]); }, 0);
+ var habitsCount = lifeData.habits.length;
+ var totalHours = schoolHours + lifeHours;
+
+ var highSchool = schoolHours >= 30 || overdueHw >= 1 || urgentHw >= 2 || pendingHw.length >= 5;
+ var highLife = lifeHours >= 12 || habitsCount >= 5;
+ var isOverloaded = totalHours >= 46 || (highSchool && highLife) || (overdueHw >= 2 && (lifeHours >= 6 || habitsCount >= 3));
+ var level = isOverloaded ? "high" : (totalHours >= 38 || pendingHw.length >= 4) ? "moderate" : "balanced";
+
+ return {
+  schoolHours: Math.round(schoolHours * 10) / 10,
+  lifeHours: Math.round(lifeHours * 10) / 10,
+  totalHours: Math.round(totalHours * 10) / 10,
+  pendingHw: pendingHw.length,
+  overdueHw: overdueHw,
+  urgentHw: urgentHw,
+  habitsCount: habitsCount,
+  isOverloaded: isOverloaded,
+  level: level
+ };
+}
+
+function computeRealtimeRecommendations(semester) {
+ var summary = computeSemesterSummary(semester), load = computeMentalLoad(), cards = [];
+
+ if (load.isOverloaded) {
+  cards.push({
+   isOverload: true, urgent: true, score: 1000,
+   title: "🧠 Surcharge mentale détectée (" + load.totalHours + " h/sem combinées)",
+   body: "Univers scolaire chargé (" + load.schoolHours + " h de cours, " + load.pendingHw + " devoir(s)" + (load.overdueHw ? " dont " + load.overdueHw + " en retard" : "") + ") cumulé avec l’univers Libre (" + load.lifeHours + " h planifiées, " + load.habitsCount + " habitude(s)).",
+   method: "Action : mets en pause 1 à 2 habitudes non prioritaires aujourd’hui, traite d’abord les devoirs urgents et bloque une pause de 30 min sans écran."
+  });
+ }
 
  summary.rows.forEach(function (st) {
   if (!st.hasAny) return;
-  if (!st.complete) {
-   var partialNotes = [];
-   if (st.moyInterros !== null) partialNotes.push("Moy. interros : " + fmtGrade(st.moyInterros));
-   if (st.d1 !== null) partialNotes.push("Devoir 1 : " + fmtGrade(st.d1));
-   if (st.d2 !== null) partialNotes.push("Devoir 2 : " + fmtGrade(st.d2));
-   var earlyWarn = ((st.moyInterros !== null && st.moyInterros < 10) || (st.d1 !== null && st.d1 < 10) || (st.d2 !== null && st.d2 < 10));
-   cards.push({
-    rank: earlyWarn ? 0 : 2, coef: st.coef,
-    title: (earlyWarn ? "⚠️ Vigilance précoce en " : "⏳ En attente en ") + st.name + " (coef. " + st.coef + ")",
-    body: "Moyenne en attente — manque : " + st.missing.join(", ") + ". Notes actuelles : " + partialNotes.join(" · ") + "." + (earlyWarn ? " Tes premières notes sont sous 10/20 : révise dès maintenant avant le prochain devoir !" : " Complète les évaluations manquantes pour calculer la moyenne officielle.")
-   });
-   return;
+  var scoreRef = st.complete ? st.average : st.trendAverage;
+  var devoirsList = [];
+  if (st.d1 !== null) devoirsList.push(st.d1);
+  if (st.d2 !== null) devoirsList.push(st.d2);
+  var moyDevoirs = devoirsList.length ? devoirsList.reduce(function (a, b) { return a + b; }, 0) / devoirsList.length : null;
+  var nextSlot = formatSlotHint(nextClassInfo(st.subjectId, B));
+
+  var trajText = "";
+  if (st.moyInterros !== null && moyDevoirs !== null) {
+   if (st.moyInterros - moyDevoirs >= 2) trajText = "Trajectoire : bonnes interros (" + fmtGrade(st.moyInterros) + ") mais devoirs plus faibles (" + fmtGrade(moyDevoirs) + ") → travaille la méthode et la gestion du temps en épreuve longue. ";
+   else if (moyDevoirs - st.moyInterros >= 2) trajText = "Trajectoire : devoirs solides (" + fmtGrade(moyDevoirs) + ") mais interros plus fragiles (" + fmtGrade(st.moyInterros) + ") → mise sur des relectures courtes après chaque séance. ";
+  }
+  if (st.d1 !== null && st.d2 !== null) {
+   if (st.d2 - st.d1 >= 2) trajText += "Belle remontée entre le Devoir 1 (" + fmtGrade(st.d1) + ") et le Devoir 2 (" + fmtGrade(st.d2) + "). ";
+   else if (st.d1 - st.d2 >= 2) trajText += "Baisse récente du Devoir 1 (" + fmtGrade(st.d1) + ") au Devoir 2 (" + fmtGrade(st.d2) + ") : revois le dernier chapitre. ";
   }
 
-  var moyDevoirs = (st.d1 + st.d2) / 2;
-  if (st.average < 10) {
-   var detail = st.moyInterros >= 11 && moyDevoirs < 10
-    ? "Tes interros (" + fmtGrade(st.moyInterros) + ") sont correctes mais tes devoirs (" + fmtGrade(moyDevoirs) + ") font chuter la moyenne : entraîne-toi sur des sujets complets en temps limité."
-    : st.moyInterros < 10 && moyDevoirs >= 10
-     ? "Tes devoirs (" + fmtGrade(moyDevoirs) + ") tiennent la route, mais ta moyenne d'interros (" + fmtGrade(st.moyInterros) + ") te pénalise : relis tes cours plus régulièrement après chaque séance."
-     : "Moy. interros : " + fmtGrade(st.moyInterros) + ", Devoir 1 : " + fmtGrade(st.d1) + ", Devoir 2 : " + fmtGrade(st.d2) + ". Reprends les bases et fais des exercices ciblés chaque semaine.";
-   cards.push({ rank: 0, coef: st.coef, title: "🔴 Renforcer " + st.name + " (" + fmtGrade(st.average) + " · coef. " + st.coef + ")", body: detail });
-  } else if (st.average < 12) {
-   cards.push({ rank: 1, coef: st.coef, title: "🟠 Consolider " + st.name + " (" + fmtGrade(st.average) + " · coef. " + st.coef + ")", body: "Moy. interros : " + fmtGrade(st.moyInterros) + " · Devoirs : " + fmtGrade(st.d1) + " et " + fmtGrade(st.d2) + ". Tu peux facilement passer au-dessus de 12/20 en corrigeant les erreurs de tes devoirs." });
-  } else if (st.average >= 15) {
-   cards.push({ rank: 3, coef: st.coef, title: "🟢 Entretenir " + st.name + " (" + fmtGrade(st.average) + " · coef. " + st.coef + ")", body: "Très bon équilibre entre interrogations (" + fmtGrade(st.moyInterros) + ") et devoirs (" + fmtGrade(st.d1) + " / " + fmtGrade(st.d2) + "). Ce fort résultat rapporte " + fmtPoints(st.weighted) + " points pondérés." });
+  var stateLabel = st.complete ? fmtGrade(st.average) : ("tendance " + fmtGrade(scoreRef) + " · en attente de " + st.missing.join(", "));
+  var urgent = scoreRef < 10;
+
+  if (scoreRef < 10) {
+   var actionLow = (moyDevoirs !== null && st.moyInterros !== null && st.moyInterros > moyDevoirs + 1.5)
+    ? "Action (" + nextSlot + ") : refais un sujet de devoir complet en conditions chronométrées."
+    : "Action (" + nextSlot + ") : reprends 2 exercices types sans regarder le corrigé la veille du cours.";
+   cards.push({
+    urgent: true, score: 500 + (10 - scoreRef) * 10 + st.coef * 4,
+    title: (st.complete ? "🔴 Renforcer " : "⚠️ Alerte précoce · ") + st.name + " (" + stateLabel + " · coef. " + st.coef + ")",
+    body: trajText + (st.complete ? "Moy. interros " + fmtGrade(st.moyInterros) + " · Devoirs " + fmtGrade(st.d1) + " / " + fmtGrade(st.d2) + "." : "Diagnostic immédiat dès les premières notes pour redresser la barre avant l’évaluation suivante."),
+    method: actionLow
+   });
+  } else if (scoreRef < 12) {
+   cards.push({
+    urgent: false, score: 250 + (12 - scoreRef) * 8 + st.coef * 3,
+    title: "🟠 Consolider " + st.name + " (" + stateLabel + " · coef. " + st.coef + ")",
+    body: trajText + "Tu es tout près du palier 12/20.",
+    method: "Action (" + nextSlot + ") : réalise une fiche mémo d’une page avec les erreurs à ne plus refaire."
+   });
+  } else if (scoreRef >= 15) {
+   cards.push({
+    urgent: false, score: 50 + st.coef,
+    title: "🟢 Point fort · " + st.name + " (" + stateLabel + " · coef. " + st.coef + ")",
+    body: trajText + (st.complete ? "Ce résultat rapporte " + fmtPoints(st.weighted) + " points pondérés." : "Très bon départ dès les premières notes !"),
+    method: "Action (" + nextSlot + ") : 10 min de révision flash suffisent pour garder ce niveau."
+   });
+  } else if (!st.complete) {
+   cards.push({
+    urgent: false, score: 120 + st.coef,
+    title: "⏳ Suivi en cours · " + st.name + " (" + stateLabel + ")",
+    body: trajText + "Moyenne officielle en attente : les premiers résultats sont corrects (" + fmtGrade(scoreRef) + ").",
+    method: "Action (" + nextSlot + ") : maintiens le rythme avant la prochaine évaluation."
+   });
   }
  });
 
- cards.sort(function (a, b) { return a.rank - b.rank || b.coef - a.coef; });
+ cards.sort(function (a, b) { return b.score - a.score; });
+ return { summary: summary, load: load, cards: cards };
+}
+
+function getTopPriorityInsight() {
+ var res = computeRealtimeRecommendations(activeSemester);
+ if (res.cards.length) {
+  var top = res.cards[0];
+  return {
+   isOverload: !!top.isOverload,
+   urgent: !!top.urgent,
+   label: top.isOverload ? "ALERTE SURCHARGE (U1 × U2)" : (top.urgent ? "PRIORITÉ RECOMMANDÉE" : "PISTE DE TRAVAIL"),
+   title: top.title,
+   body: top.method || top.body
+  };
+ }
+ var overdue = homework.filter(homeworkIsOverdue).length;
+ if (overdue > 0) {
+  return {
+   isOverload: false, urgent: true,
+   label: "ALERTE DEVOIRS",
+   title: overdue + " devoir(s) en retard",
+   body: "Priorise le rattrapage aujourd’hui avant de planifier d’autres activités."
+  };
+ }
+ return null;
+}
+
+function renderRecommendations() {
+ $("recSemester").value = String(activeSemester);
+ var res = computeRealtimeRecommendations(activeSemester), summary = res.summary, load = res.load, cards = res.cards;
 
  var bilanText;
- if (summary.status === "empty") {
-  bilanText = "Aucune note enregistrée pour le Semestre " + activeSemester + ". Ajoute tes interrogations et tes deux devoirs pour obtenir un bilan personnalisé.";
- } else if (summary.status === "waiting") {
-  var waitingNames = summary.startedIncomplete.map(function (r) { return r.name + " (manque " + r.missing.join(", ") + ")"; }).join(" ; ");
-  bilanText = "La moyenne générale du Semestre " + activeSemester + " est <strong>en attente</strong> pour ne pas fausser tes résultats. Matières incomplètes : " + esc(waitingNames) + ".";
- } else {
-  bilanText = "Ta moyenne générale pondérée du Semestre " + activeSemester + " est de <strong>" + fmtGrade(summary.generalAverage) + "</strong> (" + fmtPoints(summary.totalWeighted) + " points sur " + summary.totalCoef + " coefficients, " + summary.completeCount + "/" + summary.activeCount + " matières complètes).";
- }
+ if (summary.status === "empty") bilanText = "Aucune note enregistrée pour le Semestre " + activeSemester + ". Dès ta 1re interrogation ou ton 1er devoir, un diagnostic et une méthode apparaîtront ici.";
+ else if (summary.status === "waiting") bilanText = "Moyenne générale du Semestre " + activeSemester + " <strong>en attente</strong> (matières incomplètes : " + esc(summary.startedIncomplete.map(function (r) { return r.name + " — manque " + r.missing.join(", "); }).join(" ; ")) + "). Les conseils ci-dessous analysent déjà tes notes disponibles.";
+ else bilanText = "Moyenne générale pondérée du Semestre " + activeSemester + " : <strong>" + fmtGrade(summary.generalAverage) + "</strong> (" + fmtPoints(summary.totalWeighted) + " pts / " + summary.totalCoef + " coef., " + summary.completeCount + "/" + summary.activeCount + " matières complètes).";
 
- var html = "<div class='grade-panel'><h3>Ton bilan · Semestre " + activeSemester + "</h3><p>" + bilanText + "</p></div>";
- if (cards.length) html += cards.map(function (x) { return '<article class="rec-card"><strong>' + esc(x.title) + '</strong><p>' + esc(x.body) + '</p></article>'; }).join("");
- else if (summary.status === "ok") html += "<div class='grade-empty'>Toutes tes matières complètes du Semestre " + activeSemester + " sont entre 12/20 et 15/20. Continue ainsi ! ✨</div>";
+ var loadBadge = load.isOverloaded ? "🔴 Surcharge détectée" : load.level === "moderate" ? "🟠 Charge soutenue" : "🟢 Charge équilibrée";
+ var html =
+  "<div class='grade-panel'><h3>Ton bilan · Semestre " + activeSemester + "</h3><p>" + bilanText + "</p>" +
+  "<p style='margin-top:8px'><strong>Équilibre Univers 1 × Univers 2 : " + loadBadge + "</strong> — Scolaire : " + load.schoolHours + " h/sem & " + load.pendingHw + " devoir(s) · Libre : " + load.lifeHours + " h/sem & " + load.habitsCount + " habitude(s).</p></div>";
+
+ if (cards.length) {
+  html += cards.map(function (x) {
+   var cls = "rec-card" + (x.isOverload ? " overload" : x.urgent ? " urgent" : "");
+   return '<article class="' + cls + '"><strong>' + esc(x.title) + '</strong><p>' + esc(x.body) + '</p>' + (x.method ? '<span class="rec-method">' + esc(x.method) + '</span>' : '') + '</article>';
+  }).join("");
+ } else if (summary.status === "ok") {
+  html += "<div class='grade-empty'>Toutes tes matières complètes du Semestre " + activeSemester + " sont entre 12/20 et 15/20 et ta charge globale est équilibrée. ✨</div>";
+ }
  $("recommendations").innerHTML = html;
 }
 
 function updateDevoirSlotOptions(subjectId, editingGrade) {
- var slotSel = $("gradeSlot");
- if (!slotSel) return;
+ var slotSel = $("gradeSlot"); if (!slotSel) return;
  var sem = activeSemester;
  var taken1 = grades.some(function (g) { return g.subjectId === subjectId && normalizeSemester(g.semester) === sem && g.type === "devoir1" && (!editingGrade || g.id !== editingGrade.id); });
  var taken2 = grades.some(function (g) { return g.subjectId === subjectId && normalizeSemester(g.semester) === sem && g.type === "devoir2" && (!editingGrade || g.id !== editingGrade.id); });
- slotSel.options[0].textContent = taken1 ? "Devoir 1 (déjà saisi)" : "Devoir 1";
- slotSel.options[0].disabled = taken1;
- slotSel.options[1].textContent = taken2 ? "Devoir 2 (déjà saisi)" : "Devoir 2";
- slotSel.options[1].disabled = taken2;
+ slotSel.options[0].textContent = taken1 ? "Devoir 1 (déjà saisi)" : "Devoir 1"; slotSel.options[0].disabled = taken1;
+ slotSel.options[1].textContent = taken2 ? "Devoir 2 (déjà saisi)" : "Devoir 2"; slotSel.options[1].disabled = taken2;
  if (editingGrade && (editingGrade.type === "devoir1" || editingGrade.type === "devoir2")) slotSel.value = editingGrade.type;
  else if (!taken1) slotSel.value = "devoir1";
  else if (!taken2) slotSel.value = "devoir2";
@@ -1824,22 +1763,17 @@ function openGradeModal(mode, editGrade) {
  var now = new Date();
  $("gradeDate").value = editGrade ? (editGrade.date || "") : now.getFullYear() + "-" + pad(now.getMonth() + 1) + "-" + pad(now.getDate());
  $("gradeError").textContent = "";
-
  var gradeSelect = $("gradeSubject");
  if (editGrade && !Array.prototype.some.call(gradeSelect.options, function (o) { return o.value === editGrade.subjectId; })) {
-  var archivedOption = document.createElement("option");
-  archivedOption.value = editGrade.subjectId;
-  archivedOption.textContent = subjectName(editGrade.subjectId) + " (ancienne matière)";
-  gradeSelect.appendChild(archivedOption);
+  var archivedOption = document.createElement("option"); archivedOption.value = editGrade.subjectId;
+  archivedOption.textContent = subjectName(editGrade.subjectId) + " (ancienne matière)"; gradeSelect.appendChild(archivedOption);
  }
  if (editGrade) gradeSelect.value = editGrade.subjectId;
-
  var isDevoir = activeGradeMode === "devoir";
  $("gradeSlotWrap").hidden = !isDevoir;
  $("gradeTitle").placeholder = isDevoir ? "Ex. : Devoir surveillé" : "Ex. : Interrogation écrite";
  if (editGrade) {
-  $("gradeValue").value = editGrade.value;
-  $("gradeTitle").value = editGrade.title;
+  $("gradeValue").value = editGrade.value; $("gradeTitle").value = editGrade.title;
   $("gradeDialogTitle").textContent = isDevoir ? "✏️ Modifier un devoir (Sem. " + activeSemester + ")" : "✏️ Modifier une interrogation (Sem. " + activeSemester + ")";
  } else {
   $("gradeDialogTitle").textContent = isDevoir ? "＋ Ajouter un devoir (Sem. " + activeSemester + ")" : "＋ Ajouter une note d'interrogation (Sem. " + activeSemester + ")";
@@ -1851,33 +1785,10 @@ function openGradeModal(mode, editGrade) {
 /* ---- Navigation multi-univers ---- */
 function showAppView(view) {
  currentView = view;
- var views = {
-  schedule: "scheduleView",
-  homework: "homeworkView",
-  grades: "gradesView",
-  recommend: "recommendView",
-  lifeHabits: "lifeHabitsView",
-  lifeStats: "lifeStatsView"
- };
- Object.keys(views).forEach(function (k) {
-  var el = $(views[k]);
-  if (el) el.hidden = k !== view;
- });
-
- var navMap = {
-  navSchedule: view === "schedule",
-  navHomework: view === "homework",
-  navGrades: view === "grades",
-  navRecs: view === "recommend",
-  navLifeSchedule: view === "schedule",
-  navLifeHabits: view === "lifeHabits",
-  navLifeStats: view === "lifeStats"
- };
- Object.keys(navMap).forEach(function (id) {
-  var btn = $(id);
-  if (btn) btn.setAttribute("aria-pressed", navMap[id] ? "true" : "false");
- });
-
+ var views = { schedule: "scheduleView", homework: "homeworkView", grades: "gradesView", recommend: "recommendView", lifeHabits: "lifeHabitsView", lifeStats: "lifeStatsView" };
+ Object.keys(views).forEach(function (k) { var el = $(views[k]); if (el) el.hidden = k !== view; });
+ var navMap = { navSchedule: view === "schedule", navHomework: view === "homework", navGrades: view === "grades", navRecs: view === "recommend", navLifeSchedule: view === "schedule", navLifeHabits: view === "lifeHabits", navLifeStats: view === "lifeStats" };
+ Object.keys(navMap).forEach(function (id) { var btn = $(id); if (btn) btn.setAttribute("aria-pressed", navMap[id] ? "true" : "false"); });
  if (view === "homework") { refreshHomeworkSubjectFilter(); renderHomework(); }
  if (view === "grades") renderGrades();
  if (view === "recommend") renderRecommendations();
@@ -1893,15 +1804,12 @@ $("navLifeSchedule").onclick = function () { showAppView("schedule"); };
 $("navLifeHabits").onclick = function () { showAppView("lifeHabits"); };
 $("navLifeStats").onclick = function () { showAppView("lifeStats"); };
 
-$("gradeSemester").onchange = function () { activeSemester = normalizeSemester(this.value); renderGrades(); renderRecommendations(); };
-$("recSemester").onchange = function () { activeSemester = normalizeSemester(this.value); renderGrades(); renderRecommendations(); };
+$("gradeSemester").onchange = function () { activeSemester = normalizeSemester(this.value); renderGrades(); renderRecommendations(); renderIsland(); };
+$("recSemester").onchange = function () { activeSemester = normalizeSemester(this.value); renderGrades(); renderRecommendations(); renderIsland(); };
 $("gradeAddInterro").onclick = function () { openGradeModal("interro", null); };
 $("gradeAddDevoir").onclick = function () { openGradeModal("devoir", null); };
 $("gradeSubject").onchange = function () {
- if (activeGradeMode === "devoir") {
-  var old = gradeEditId ? grades.find(function (x) { return x.id === gradeEditId; }) : null;
-  updateDevoirSlotOptions(this.value, old);
- }
+ if (activeGradeMode === "devoir") { var old = gradeEditId ? grades.find(function (x) { return x.id === gradeEditId; }) : null; updateDevoirSlotOptions(this.value, old); }
 };
 $("gradeCancel").onclick = function () { $("gradeDialog").close(); };
 
@@ -1913,38 +1821,25 @@ $("gradeForm").onsubmit = function (e) {
  var old = gradeEditId ? grades.find(function (x) { return x.id === gradeEditId; }) : null;
  var type = activeGradeMode === "devoir" ? $("gradeSlot").value : "interro";
  if (type === "devoir1" || type === "devoir2") {
-  var existingDevoirs = grades.filter(function (g) {
-   return g.subjectId === sub && normalizeSemester(g.semester) === activeSemester && (g.type === "devoir1" || g.type === "devoir2") && (!old || g.id !== old.id);
-  });
+  var existingDevoirs = grades.filter(function (g) { return g.subjectId === sub && normalizeSemester(g.semester) === activeSemester && (g.type === "devoir1" || g.type === "devoir2") && (!old || g.id !== old.id); });
   if (existingDevoirs.length >= 2) { $("gradeError").textContent = "Maximum 2 devoirs par matière et par semestre atteint. Modifie ou supprime un devoir existant."; return; }
   if (existingDevoirs.some(function (g) { return g.type === type; })) { $("gradeError").textContent = gradeTypeLabel(type) + " est déjà saisi pour cette matière ce semestre."; return; }
  }
- var item = {
-  id: old ? old.id : ("gr-" + Date.now().toString(36) + Math.random().toString(36).slice(2, 7)),
-  semester: old ? normalizeSemester(old.semester) : activeSemester,
-  subjectId: sub, type: type, value: v, title: title, date: date
- };
+ var item = { id: old ? old.id : ("gr-" + Date.now().toString(36) + Math.random().toString(36).slice(2, 7)), semester: old ? normalizeSemester(old.semester) : activeSemester, subjectId: sub, type: type, value: v, title: title, date: date };
  if (old) grades[grades.indexOf(old)] = item; else grades.push(item);
- if (saveGrades()) { $("gradeDialog").close(); gradeEditId = null; renderGrades(); renderRecommendations(); }
+ if (saveGrades()) { $("gradeDialog").close(); gradeEditId = null; renderGrades(); renderRecommendations(); renderIsland(); }
 };
 
 $("gradeList").onclick = function (e) {
  var edit = e.target.closest("[data-edit-grade]"), del = e.target.closest("[data-delete-grade]");
- if (edit) {
-  var g = grades.find(function (x) { return x.id === edit.dataset.editGrade; });
-  if (!g) return;
-  openGradeModal(g.type === "interro" ? "interro" : "devoir", g);
- }
+ if (edit) { var g = grades.find(function (x) { return x.id === edit.dataset.editGrade; }); if (g) openGradeModal(g.type === "interro" ? "interro" : "devoir", g); }
  if (del) {
   var id = del.dataset.deleteGrade;
-  if (confirm("Supprimer cette note ?")) { grades = grades.filter(function (x) { return x.id !== id; }); saveGrades(); renderGrades(); renderRecommendations(); }
+  if (confirm("Supprimer cette note ?")) { grades = grades.filter(function (x) { return x.id !== id; }); saveGrades(); renderGrades(); renderRecommendations(); renderIsland(); }
  }
 };
 
-$("gradeSubjectsToggle").onclick = function () {
- $("gradeCoefficients").hidden = !$("gradeCoefficients").hidden;
- if (!$("gradeCoefficients").hidden) renderCoefficients();
-};
+$("gradeSubjectsToggle").onclick = function () { $("gradeCoefficients").hidden = !$("gradeCoefficients").hidden; if (!$("gradeCoefficients").hidden) renderCoefficients(); };
 $("gradeCoeffSave").onclick = function () {
  var inputs = $("gradeCoefficientList").querySelectorAll("[data-coef]"), next = {};
  for (var i = 0; i < inputs.length; i++) {
@@ -1952,18 +1847,17 @@ $("gradeCoeffSave").onclick = function () {
   if (!Number.isFinite(n) || n < 0 || n > 20) { alert("Chaque coefficient doit être compris entre 0 et 20."); return; }
   next[inputs[i].dataset.coef] = n;
  }
- try { localStorage.setItem(COEF_KEY, JSON.stringify(next)); gradeCoefficients = next; renderGrades(); renderRecommendations(); alert("Coefficients enregistrés."); }
+ try { localStorage.setItem(COEF_KEY, JSON.stringify(next)); gradeCoefficients = next; renderGrades(); renderRecommendations(); renderIsland(); alert("Coefficients enregistrés."); }
  catch (e) { alert("Impossible d'enregistrer les coefficients."); }
 };
 
-/* ============================================================================
-   PARTIE 3 — INITIALISATION FINALE
-   ============================================================================ */
+/* ---- Initialisation ---- */
 try { loadMeta(); } catch (e) { reportAppError(e && e.message ? e.message : e); }
 try { load(); } catch (e) { reportAppError(e && e.message ? e.message : e); }
 try { loadLifeData(); } catch (e) { reportAppError(e && e.message ? e.message : e); }
 try { loadHomework(); } catch (e) { reportAppError(e && e.message ? e.message : e); }
 try { loadGrades(); } catch (e) { reportAppError(e && e.message ? e.message : e); }
+try { syncPwaBarVisibility(); } catch (e) {}
 try { refreshHomeworkSubjectFilter(); } catch (e) { reportAppError(e && e.message ? e.message : e); }
 try { applyUniverse(meta.universe); } catch (e) { reportAppError(e && e.message ? e.message : e); }
 try { renderHomework(); } catch (e) { reportAppError(e && e.message ? e.message : e); }
