@@ -9,9 +9,46 @@
  <link rel="apple-touch-icon" href="icons/icon-192.png">
  <title>My EDT</title>
  <link rel="stylesheet" href="style.css">
+ <link rel="stylesheet" href="css/overlays.css">
 </head>
 <body>
  <div class="bg"><i></i><i></i><i></i></div>
+
+ <!-- Splash screen (5,5 s au lancement) -->
+ <div id="splashScreen" class="splash" role="status" aria-label="Chargement de My EDT par Bumball Studios Craft">
+  <div class="splash-inner">
+   <svg class="splash-logo" viewBox="0 0 430 140" xmlns="http://www.w3.org/2000/svg" aria-label="Logo Bumball Studios Craft">
+    <g fill="#0066E5">
+     <!-- Monogramme circulaire BS -->
+     <path d="M72 10C37.8 10 10 37.8 10 72s27.8 62 62 62c22.4 0 42.1-11.9 53-29.8 3.6-5.9-1.2-13.2-8-12.5-6.2.6-10.3 6.1-14.2 10.6-7.7 8.9-19 14.5-31.6 14.5-15.4 0-29-8.1-36.7-20.3 3.7 1.3 7.8 1.9 12.1 1.9h11.2c13.2 0 22.8-7.4 22.8-18.3 0-6.5-3.4-11.6-9.2-14.5 4.7-2.8 7.5-7.4 7.5-13.1 0-10.1-8.6-17.1-21.1-17.1H44.4c-5.2 0-9.4 4.2-9.4 9.4v39.1c-4.9-6.9-7.8-15.4-7.8-24.5 0-23.6 19.2-42.8 42.8-42.8 15.5 0 29.1 8.3 36.6 20.6 3.7 6.1 12.6 5.9 15.8-.5 1.8-3.7 1.4-8.2-.9-11.6C110.2 21.1 92.3 10 72 10zm-20.6 34.4h9.8c4.9 0 8.1 2.2 8.1 5.8 0 3.7-3.2 5.9-8.1 5.9h-9.8V44.4zm0 23.2h11.1c5.4 0 8.9 2.4 8.9 6.5 0 4.2-3.5 6.6-8.9 6.6H51.4V67.6z"/>
+     <path d="M107.6 46.2c-10.3 0-17.8 5.9-17.8 14.7 0 8.2 6.3 12.3 16.5 14.9 7.6 1.9 10.3 3.8 10.3 7.2 0 3.7-3.5 6.2-9 6.2-5.4 0-9.7-2.2-12.5-5.8-3-3.8-8.8-3.9-11.9-.1-2.6 3.2-2.4 7.9.4 10.9 5.6 5.9 14.1 9.5 23.9 9.5 13.7 0 23.1-7.4 23.1-18.3 0-9.5-6.2-14.5-18.1-17.5-6.9-1.8-9.3-3.4-9.3-6.4 0-3.1 2.9-5.2 7.5-5.2 4.3 0 8 1.5 10.7 4.2 3.3 3.3 8.8 2.9 11.4-.9 2.2-3.2 1.7-7.5-1.1-10.1-5.6-5.2-13.9-8.3-24.1-8.3z"/>
+     <!-- Typographie Bumball Studios Craft -->
+     <text x="158" y="54" font-family="system-ui,-apple-system,'Segoe UI',Roboto,sans-serif" font-size="34" font-weight="900" letter-spacing="1">BUMBALL</text>
+     <text x="158" y="92" font-family="system-ui,-apple-system,'Segoe UI',Roboto,sans-serif" font-size="34" font-weight="900" letter-spacing="1.5">STUDIOS</text>
+     <text x="160" y="122" font-family="system-ui,-apple-system,'Segoe UI',Roboto,sans-serif" font-size="21" font-weight="400" letter-spacing="12">CRAFT</text>
+    </g>
+   </svg>
+   <p class="splash-sub">My EDT · Préparation de ta semaine</p>
+   <div class="splash-bar"><i></i></div>
+  </div>
+  <button id="splashSkip" type="button" class="splash-skip">Passer ↷</button>
+ </div>
+
+ <!-- Overlay Keynote interactive (mises à jour majeures uniquement) -->
+ <div id="keynoteOverlay" class="keynote" hidden aria-modal="true" role="dialog" aria-labelledby="knTitle">
+  <div class="kn-top">
+   <div class="kn-bars" id="knBars">
+    <span><i></i></span><span><i></i></span><span><i></i></span><span><i></i></span><span><i></i></span>
+   </div>
+   <button id="knSkip" type="button" class="kn-skip">Fermer ✕</button>
+  </div>
+  <div class="kn-stage" id="knStage"></div>
+  <div class="kn-controls">
+   <button id="knPrev" type="button">← Précédent</button>
+   <button id="knPause" type="button">⏸ Pause</button>
+   <button id="knNext" type="button" class="primary">Suivant →</button>
+  </div>
+ </div>
 
  <div id="glitchOverlay" class="glitch-overlay" hidden aria-hidden="true">
   <div class="glitch-core">
@@ -106,7 +143,8 @@
    <div class="hwreminder-copy">
     <h3 id="reminderHeading">🔔 Rappels d’échéance</h3>
     <p id="reminderStatus" aria-live="polite">Vérification de la prise en charge des notifications…</p>
-    <p class="hwreminder-note">Horaires fixes : la veille à 18 h et le jour même à 7 h. Les rappels sont vérifiés quand l’application est ouverte. Le navigateur peut ne rien afficher si l’application est fermée ou suspendue.</p>
+    <p class="hwreminder-note">Horaires fixes : la veille à 18 h et le jour même à 7 h. Les rappels sont vérifiés quand l’application est ouverte.</p>
+    <button type="button" class="notice-inline" data-legal-tab="storage">ℹ️ Notice des notifications et du stockage</button>
    </div>
    <div class="hwreminder-actions">
     <button type="button" id="reminderEnable">Activer les rappels</button>
@@ -133,6 +171,7 @@
    <div>
     <h2 id="gradesHeading">📊 Suivi des notes</h2>
     <p class="sub">Formule : (MoyInterros + Devoir 1 + Devoir 2) / 3 × Coefficient. 2 devoirs max par semestre.</p>
+    <button type="button" class="notice-inline" data-legal-tab="pedagogy">ℹ️ Avertissement pédagogique</button>
    </div>
    <div class="grade-actions">
     <label class="sr-only" for="gradeSemester">Semestre</label>
@@ -167,6 +206,7 @@
    <div>
     <h2 id="recommendHeading">💡 Recommandations en temps réel</h2>
     <p class="sub" id="recSemesterSub">Diagnostic dès la 1re note, trajectoire interros/devoirs et charge mentale (Univers 1 × Univers 2).</p>
+    <button type="button" class="notice-inline" data-legal-tab="pedagogy">ℹ️ Avertissement pédagogique</button>
    </div>
    <div class="grade-actions">
     <label class="sr-only" for="recSemester">Semestre des recommandations</label>
@@ -225,6 +265,59 @@
    <div id="lifeBreakdown" class="grade-list"></div>
   </section>
  </section>
+
+ <footer class="app-footer">
+  <span>Édité par <strong>Bumball Studios Craft</strong> · My EDT</span>
+  <div class="footer-links">
+   <button type="button" class="link-btn" data-legal-tab="cgu">CGU</button>
+   <button type="button" class="link-btn" data-legal-tab="privacy">Confidentialité &amp; Données</button>
+   <button type="button" class="link-btn" data-legal-tab="community">Règles de classe</button>
+   <button type="button" class="link-btn" data-legal-tab="mentions">Mentions légales</button>
+   <button type="button" class="link-btn" id="footerKeynote">🎬 Revoir la Keynote</button>
+  </div>
+ </footer>
+
+ <!-- Modale d'acceptation légale à la première utilisation -->
+ <dialog id="dConsent" class="legal-dialog">
+  <form id="consentForm">
+   <h3>📜 Bienvenue sur My EDT</h3>
+   <p class="sub">Proposé par <strong>Bumball Studios Craft</strong>. Avant de commencer, merci de prendre connaissance des informations ci-dessous :</p>
+   <div class="legal-scroll" id="consentSummary" style="margin-top:10px"></div>
+   <div class="consent-box">
+    <label class="consent-check">
+     <input type="checkbox" id="consentCgu" required>
+     <span>J’accepte les <strong>Conditions générales d’utilisation (CGU)</strong> et l’avertissement pédagogique.</span>
+    </label>
+    <label class="consent-check">
+     <input type="checkbox" id="consentPrivacy" required>
+     <span>J’ai pris connaissance de la <strong>Politique de confidentialité</strong> et de la notice sur le stockage 100 % local de mes données.</span>
+    </label>
+   </div>
+   <p id="consentError" class="er" role="alert"></p>
+   <div class="btns">
+    <button type="submit">Accepter et continuer</button>
+    <button type="button" class="gh" data-legal-tab="cgu">Lire les textes complets</button>
+   </div>
+  </form>
+ </dialog>
+
+ <!-- Centre d'informations légales & notices -->
+ <dialog id="dLegal" class="legal-dialog">
+  <h3>⚖️ Informations légales &amp; Notices</h3>
+  <div class="legal-tabs" id="legalTabs" role="tablist">
+   <button type="button" data-tab="cgu" class="on">CGU</button>
+   <button type="button" data-tab="privacy">Confidentialité &amp; Données</button>
+   <button type="button" data-tab="community">Règles de classe</button>
+   <button type="button" data-tab="pedagogy">Avert. pédagogique</button>
+   <button type="button" data-tab="storage">Notifications &amp; Stockage</button>
+   <button type="button" data-tab="mentions">Mentions légales</button>
+  </div>
+  <div class="legal-scroll" id="legalBody"></div>
+  <div class="btns">
+   <button type="button" id="legalReplayKeynote" class="gh">🎬 Revoir la Keynote</button>
+   <button type="button" id="legalClose">Fermer</button>
+  </div>
+ </dialog>
 
  <dialog id="dInstall">
   <h3>📲 Installer l’application</h3>
@@ -328,6 +421,7 @@
    <label for="hwPhoto">Photo ou capture de l’exercice (facultatif)</label>
    <input id="hwPhoto" class="hwphoto-input" type="file" accept="image/*" capture="environment">
    <p class="hwphoto-note">Image compressée et conservée sur cet appareil uniquement (max. 8 Mo avant compression).</p>
+   <button type="button" class="notice-inline" data-legal-tab="storage">ℹ️ Notice du stockage local</button>
    <img id="hwPhotoPreview" class="hwphoto-preview" alt="Aperçu de la photo du devoir">
    <button id="hwPhotoRemove" type="button" class="hwphoto-rm">Retirer la photo</button>
    <label for="hwNotes">Consignes / notes (facultatif)</label>

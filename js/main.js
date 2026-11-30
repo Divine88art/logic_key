@@ -13,6 +13,9 @@ import { renderHomework, refreshHomeworkSubjectFilter, setupHomeworkControls } f
 import { renderGrades, renderCoefficients, setupGradesControls } from "./grades.js";
 import { renderLifeHabits, renderLifeStats, setupLifeControls } from "./life.js";
 import { renderRecommendations } from "./recommendations.js";
+import { playSplashScreen } from "./splash.js";
+import { ensureLegalConsent, setupLegalControls } from "./legal.js";
+import { maybeShowMajorKeynote, openKeynote, setupKeynoteControls } from "./keynote.js";
 
 window.addEventListener("error", function (ev) { reportAppError(ev && ev.message ? ev.message : "Erreur JavaScript"); });
 window.addEventListener("unhandledrejection", function (ev) { var r = ev && ev.reason; reportAppError(r && r.message ? r.message : r || "Erreur asynchrone"); });
@@ -91,6 +94,7 @@ on("grades:changed", function () { renderGrades(); renderRecommendations(); rend
 on("life:changed", function () { renderLifeHabits(); renderLifeStats(); renderSchedule(); renderRecommendations(); renderIsland(); });
 on("life:schedulePreset", function (p) { if (p) openSlotModal(-1, p.day, p.hour, p.catId); });
 on("tick", function () { renderIsland(); });
+on("keynote:open", function () { openKeynote(); });
 
 /* ---- Initialisation ---- */
 setupInteractionGuards();
@@ -106,6 +110,8 @@ setupScheduleControls();
 setupHomeworkControls();
 setupGradesControls();
 setupLifeControls();
+setupLegalControls();
+setupKeynoteControls();
 
 $("navSchedule").onclick = function () { showAppView("schedule"); };
 $("navHomework").onclick = function () { showAppView("homework"); };
@@ -123,3 +129,9 @@ try { setDisplayMode(mobileQuery); } catch (e) { reportAppError(e && e.message ?
 setInterval(function () { try { tick(); } catch (e) { reportAppError(e && e.message ? e.message : e); } }, 30000);
 registerAppServiceWorker().then(function () { startReminderChecks(); });
 window.addEventListener("online", function () { registerAppServiceWorker().then(function () { updateReminderUI(); checkHomeworkReminders(); }); });
+
+/* Séquence d'ouverture : Splash (5,5s) -> Consentement légal (1re fois) -> Keynote (màj majeure) */
+playSplashScreen()
+ .then(function () { return ensureLegalConsent(); })
+ .then(function () { return maybeShowMajorKeynote(); })
+ .catch(function (e) { reportAppError(e && e.message ? e.message : e); });

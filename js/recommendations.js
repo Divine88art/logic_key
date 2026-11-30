@@ -72,7 +72,10 @@ export function computeSemesterSummary(semester) {
 }
 
 export function computeMentalLoad() {
- var schoolHours = state.B.reduce(function (a, b) { return a + (b[3] - b[2]); }, 0);
+ /* Exclut "Temps libre" (free) des heures de cours effectives */
+ var schoolHours = state.B.reduce(function (a, b) {
+  return b[1] === "free" ? a : a + (b[3] - b[2]);
+ }, 0);
  var pendingHw = state.homework.filter(function (x) { return x.status !== "done"; });
  var overdueHw = pendingHw.filter(homeworkIsOverdue).length;
  var now = new Date(), in48h = new Date(now.getTime() + 48 * 3600 * 1000);
@@ -81,14 +84,28 @@ export function computeMentalLoad() {
   return d && d >= now && d <= in48h;
  }).length;
 
- var lifeHours = state.lifeData.B.reduce(function (a, b) { return a + (b[3] - b[2]); }, 0);
+ var lifeHours = state.lifeData.B.reduce(function (a, b) {
+  return b[1] === "free" ? a : a + (b[3] - b[2]);
+ }, 0);
  var habitsCount = state.lifeData.habits.length;
  var totalHours = schoolHours + lifeHours;
+ var lifeActive = lifeHours > 0 || habitsCount > 0;
 
- var highSchool = schoolHours >= 30 || overdueHw >= 1 || urgentHw >= 2 || pendingHw.length >= 5;
- var highLife = lifeHours >= 12 || habitsCount >= 5;
- var isOverloaded = totalHours >= 46 || (highSchool && highLife) || (overdueHw >= 2 && (lifeHours >= 6 || habitsCount >= 3));
- var level = isOverloaded ? "high" : (totalHours >= 38 || pendingHw.length >= 4) ? "moderate" : "balanced";
+ /* Score de pression ajoutée (les cours de base seuls ne déclenchent jamais la surcharge) */
+ var schoolPressure = overdueHw * 2.5 + urgentHw * 1.5 + Math.max(0, pendingHw.length - 2) * 0.6;
+ if (schoolHours >= 40 && (pendingHw.length >= 3 || overdueHw >= 1)) schoolPressure += 1.5;
+
+ var lifePressure = (lifeHours / 4) + habitsCount * 0.75;
+
+ var isOverloaded = (lifeActive && schoolPressure >= 3 && lifePressure >= 3 && (schoolPressure + lifePressure) >= 7.5)
+  || (overdueHw >= 2 && (lifeHours >= 8 || habitsCount >= 4))
+  || (schoolHours >= 42 && lifeHours >= 18 && pendingHw.length >= 2);
+
+ var level = isOverloaded
+  ? "high"
+  : (schoolPressure >= 3 || (lifeActive && (schoolPressure + lifePressure) >= 5.5))
+   ? "moderate"
+   : "balanced";
 
  return {
   schoolHours: Math.round(schoolHours * 10) / 10,
@@ -110,7 +127,7 @@ export function computeRealtimeRecommendations(semester) {
   cards.push({
    isOverload: true, urgent: true, score: 1000,
    title: "🧠 Surcharge mentale détectée (" + load.totalHours + " h/sem combinées)",
-   body: "Univers scolaire chargé (" + load.schoolHours + " h de cours, " + load.pendingHw + " devoir(s)" + (load.overdueHw ? " dont " + load.overdueHw + " en retard" : "") + ") cumulé avec l’univers Libre (" + load.lifeHours + " h planifiées, " + load.habitsCount + " habitude(s)).",
+   body: "Pression scolaire élevée (" + load.pendingHw + " devoir(s)" + (load.overdueHw ? " dont " + load.overdueHw + " en retard" : "") + " sur " + load.schoolHours + " h de cours) cumulée avec l’univers Libre (" + load.lifeHours + " h planifiées, " + load.habitsCount + " habitude(s)).",
    method: "Action : mets en pause 1 à 2 habitudes non prioritaires aujourd’hui, traite d’abord les devoirs urgents et bloque une pause de 30 min sans écran."
   });
  }
@@ -220,5 +237,6 @@ export function renderRecommendations() {
  } else if (summary.status === "ok") {
   html += "<div class='grade-empty'>Toutes tes matières complètes du Semestre " + state.activeSemester + " sont entre 12/20 et 15/20 et ta charge globale est équilibrée. ✨</div>";
  }
+ html += "<p class='pedagogy-note'>ℹ️ Avertissement pédagogique : ces moyennes et recommandations sont des outils indicatifs d’organisation et ne remplacent pas les bulletins officiels ni l’avis de tes enseignants.</p>";
  $("recommendations").innerHTML = html;
 }
