@@ -1,5 +1,5 @@
 import { $, esc, pad, niceDate, localDateTime } from "./utils.js";
-import { state, saveHomework, homeworkIsOverdue, subjectLabel, emit } from "./store.js";
+import { state, getAcademicSubjects, saveHomework, homeworkIsOverdue, subjectLabel, emit } from "./store.js";
 
 var PHOTO_DB = "edt-homework-photos-v1";
 var PHOTO_STORE = "photos";
@@ -68,8 +68,8 @@ function setupPhotoPreview(data) {
 }
 
 export function openHomework(id) {
- var keys = Object.keys(state.S).filter(function (k) { return k !== "free"; });
- if (!keys.length) { alert("Ajoute d'abord une matière dans la gestion des matières."); return; }
+ var subjects = getAcademicSubjects();
+ if (!subjects.length) { alert("Ajoute d'abord une matière dans la gestion des matières."); return; }
  homeworkEditId = id || null;
  pendingPhotoData = null;
  var token = ++photoLoadToken;
@@ -77,9 +77,9 @@ export function openHomework(id) {
  setupPhotoPreview(null);
  $("hwPhotoRemove").style.display = "none";
  var x = id ? state.homework.find(function (y) { return y.id === id; }) : null;
- $("hwSubject").innerHTML = keys.map(function (k) { return '<option value="' + esc(k) + '">' + esc(state.S[k][1] + " " + state.S[k][0]) + "</option>"; }).join("");
+ $("hwSubject").innerHTML = subjects.map(function (s) { return '<option value="' + esc(s.id) + '">' + esc(s.icon + " " + s.name) + "</option>"; }).join("");
  $("hwDialogTitle").textContent = x ? "✏️ Modifier le devoir" : "＋ Ajouter un devoir";
- $("hwSubject").value = x && state.S[x.subjectId] ? x.subjectId : keys[0];
+ $("hwSubject").value = x && subjects.some(function (s) { return s.id === x.subjectId; }) ? x.subjectId : subjects[0].id;
  $("hwTitle").value = x ? x.title : "";
  var now = new Date();
  $("hwDate").value = x ? x.dueDate : now.getFullYear() + "-" + pad(now.getMonth() + 1) + "-" + pad(now.getDate());
@@ -106,11 +106,10 @@ export function refreshHomeworkSubjectFilter() {
  if (!f) return;
  var current = f.value;
  f.innerHTML = '<option value="">Toutes les matières</option>';
- Object.keys(state.S).forEach(function (id) {
-  if (id === "free") return;
+ getAcademicSubjects().forEach(function (s) {
   var o = document.createElement("option");
-  o.value = id;
-  o.textContent = subjectLabel(id);
+  o.value = s.id;
+  o.textContent = s.icon + " " + s.name;
   f.appendChild(o);
  });
  if (Array.prototype.some.call(f.options, function (o) { return o.value === current; })) f.value = current;

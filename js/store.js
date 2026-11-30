@@ -59,15 +59,15 @@ export var HOMEWORK_KEY = "edt-homework-v1";
 export var GRADE_KEY = "edt-grades-v1";
 export var COEF_KEY = "edt-grade-coefficients-v1";
 
-var GRADE_DEFAULT_COEFFICIENTS = { elec: 4, est: 2, tech: 2, tp: 5, math: 4, fr: 3, ang: 2, phy: 4, eps: 2, dess: 4, philo: 1, leg: 1 };
+var GRADE_DEFAULT_COEFFICIENTS = { elec: 4, est: 2, tech: 2, tp: 5, mel: 3, math: 4, fr: 3, ang: 2, phy: 4, eps: 2, dess: 4, philo: 1, leg: 1 };
 var GRADE_LEGACY_NAMES = {
  electro: "Électrotechnique", est: "EST", techno: "Technologie générale",
- mesure: "Manipulation, mesure et essai", tp: "TP", maths: "Mathématiques générales",
+ mesure: "Manipulation, mesure et essai", tp: "TP", mel: "MEL", maths: "Mathématiques générales",
  francais: "Français", anglais: "Anglais", pct: "PCT", eps: "EPS",
  conduite: "Conduite", dessin: "Dessin technique", philo: "Philosophie", legicge: "Législation et CGE"
 };
 var GRADE_ID_MIGRATION = {
- electro: "elec", est: "est", techno: "tech", mesure: "tp", tp: "tp",
+ electro: "elec", est: "est", techno: "tech", mesure: "mel", tp: "tp", mel: "mel",
  maths: "math", francais: "fr", anglais: "ang", pct: "phy", eps: "eps",
  dessin: "dess", philo: "philo", legicge: "leg"
 };
@@ -93,6 +93,22 @@ export function activeS() { return isLife() ? state.lifeData.S : state.S; }
 export function activeB() { return isLife() ? state.lifeData.B : state.B; }
 export function activeTitle() { return isLife() ? state.meta.lifeTitle : state.meta.schoolTitle; }
 export function saveActive() { if (isLife()) saveLifeData(); else saveSchedule(); }
+
+/* Matières scolaires exposées aux onglets Devoirs, Notes et Recommandations (sépare TP / MEL en TP et MEL) */
+export function getAcademicSubjects() {
+ var list = [];
+ Object.keys(state.S).forEach(function (id) {
+  if (id === "free") return;
+  var s = state.S[id];
+  if (id === "tp" && !state.S.mel && /tp/i.test(s[0]) && /mel/i.test(s[0])) {
+   list.push({ id: "tp", name: "TP", icon: s[1], color: s[2] });
+   list.push({ id: "mel", name: "MEL", icon: "📏", color: "#0EA5E9" });
+  } else {
+   list.push({ id: id, name: s[0], icon: s[1], color: s[2] });
+  }
+ });
+ return list;
+}
 
 /* ---- Méta ---- */
 export function loadMeta() {
@@ -224,10 +240,18 @@ export function homeworkIsOverdue(x) {
  var d = localDateTime(x.dueDate, x.dueTime);
  return !!(d && d < new Date());
 }
-export function subjectLabel(id) { return state.S[id] ? state.S[id][1] + " " + state.S[id][0] : "Matière indisponible"; }
+export function subjectLabel(id) {
+ var found = getAcademicSubjects().find(function (x) { return x.id === id; });
+ if (found) return found.icon + " " + found.name;
+ return state.S[id] ? state.S[id][1] + " " + state.S[id][0] : "Matière indisponible";
+}
 export function homeworkCounts() {
  var counts = {};
- state.homework.forEach(function (x) { if (x.status !== "done" && x.subjectId) counts[x.subjectId] = (counts[x.subjectId] || 0) + 1; });
+ state.homework.forEach(function (x) {
+  if (x.status === "done" || !x.subjectId) return;
+  var targetId = (x.subjectId === "mel" && !state.S.mel && state.S.tp) ? "tp" : x.subjectId;
+  counts[targetId] = (counts[targetId] || 0) + 1;
+ });
  return counts;
 }
 
@@ -238,12 +262,13 @@ function normalizeSubjectName(name) {
   : String(name || "").toLocaleLowerCase().trim();
 }
 function resolveGradeSubjectId(id) {
- if (state.S[id] && id !== "free") return id;
+ var academic = getAcademicSubjects();
+ if (academic.some(function (x) { return x.id === id; })) return id;
  var mapped = GRADE_ID_MIGRATION[id];
- if (mapped && state.S[mapped]) return mapped;
+ if (mapped && academic.some(function (x) { return x.id === mapped; })) return mapped;
  var wanted = normalizeSubjectName(GRADE_LEGACY_NAMES[id] || id);
- var found = Object.keys(state.S).filter(function (k) { return k !== "free" && normalizeSubjectName(state.S[k][0]) === wanted; })[0];
- return found || id;
+ var found = academic.find(function (x) { return normalizeSubjectName(x.name) === wanted; });
+ return found ? found.id : id;
 }
 export function normalizeGradeType(t) { return (t === "devoir1" || t === "devoir2" || t === "interro") ? t : "interro"; }
 export function normalizeSemester(s) { return Number(s) === 2 ? 2 : 1; }
@@ -251,10 +276,14 @@ export function normalizeSemester(s) { return Number(s) === 2 ? 2 : 1; }
 export function syncGradeSubjects() {
  var seen = {};
  state.gradeSubjects = [];
- Object.keys(state.S).forEach(function (id) {
-  if (id === "free") return;
-  seen[id] = true;
-  state.gradeSubjects.push({ id: id, name: state.S[id][0], coef: GRADE_DEFAULT_COEFFICIENTS[id] !== undefined ? GRADE_DEFAULT_COEFFICIENTS[id] : 1, active: true });
+ getAcademicSubjects().forEach(function (s) {
+  seen[s.id] = true;
+  state.gradeSubjects.push({
+   id: s.id,
+   name: s.name,
+   coef: GRADE_DEFAULT_COEFFICIENTS[s.id] !== undefined ? GRADE_DEFAULT_COEFFICIENTS[s.id] : 1,
+   active: true
+  });
  });
  var legacyIds = [];
  state.grades.forEach(function (g) { if (!seen[g.subjectId] && legacyIds.indexOf(g.subjectId) < 0) legacyIds.push(g.subjectId); });
@@ -307,7 +336,13 @@ export function saveGrades() {
  try { localStorage.setItem(GRADE_KEY, JSON.stringify(state.grades)); return true; }
  catch (e) { alert("Impossible d'enregistrer les notes sur cet appareil."); return false; }
 }
-export function subjectName(id) { var s = state.gradeSubjects.find(function (x) { return x.id === id; }); return s ? s.name : (state.S[id] ? state.S[id][0] : (GRADE_LEGACY_NAMES[id] || "Matière inconnue")); }
+export function subjectName(id) {
+ var s = state.gradeSubjects.find(function (x) { return x.id === id; });
+ if (s) return s.name;
+ var a = getAcademicSubjects().find(function (x) { return x.id === id; });
+ if (a) return a.name;
+ return state.S[id] ? state.S[id][0] : (GRADE_LEGACY_NAMES[id] || "Matière inconnue");
+}
 export function coefficient(id) {
  var s = state.gradeSubjects.find(function (x) { return x.id === id; });
  var n = Number(state.gradeCoefficients[id] !== undefined ? state.gradeCoefficients[id] : (s ? s.coef : 1));
@@ -330,9 +365,10 @@ export function getSlotStatus(subjectMap, blockList, dayNames) {
  return { cur: cur, nx: nx, best: best, empty: false, dayNames: dayNames };
 }
 export function nextClassInfo(subjectId, blockList) {
+ var lookupId = (subjectId === "mel" && !state.S.mel && state.S.tp && !blockList.some(function (b) { return b[1] === "mel"; })) ? "tp" : subjectId;
  var now = new Date(), today = todayNum(), minutes = now.getHours() * 60 + now.getMinutes(), best = null;
  blockList.forEach(function (b) {
-  if (b[1] !== subjectId) return;
+  if (b[1] !== lookupId) return;
   var offset = (b[0] - today + 7) % 7, start = b[2] * 60, end = b[3] * 60;
   if (offset === 0 && end <= minutes) return;
   var ongoing = offset === 0 && start <= minutes && minutes < end;
