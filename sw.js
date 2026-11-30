@@ -1,12 +1,21 @@
-const CACHE_NAME = "edt-v9";
+const CACHE_NAME = "edt-v10";
 const ASSETS = [
   "./",
   "./index.html",
   "./style.css",
-  "./script.js",
   "./manifest.webmanifest",
   "./icons/icon-192.png",
-  "./icons/icon-512.png"
+  "./icons/icon-512.png",
+  "./js/utils.js",
+  "./js/store.js",
+  "./js/recommendations.js",
+  "./js/pwa.js",
+  "./js/island.js",
+  "./js/schedule.js",
+  "./js/homework.js",
+  "./js/grades.js",
+  "./js/life.js",
+  "./js/main.js"
 ];
 
 self.addEventListener("install", (event) => {

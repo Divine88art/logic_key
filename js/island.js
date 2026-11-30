@@ -1,0 +1,189 @@
+import { $, fh, dur, todayNum } from "./utils.js";
+import {
+ state, isLife, activeDays, activeS, activeB, activeTitle,
+ saveMeta, getSlotStatus, todayLifeProgress, homeworkIsOverdue, emit
+} from "./store.js";
+import { getTopPriorityInsight } from "./recommendations.js";
+
+var isIslandExpanded = false;
+var isSwitchingUniverse = false;
+
+export function setIslandExpanded(open) {
+ isIslandExpanded = !!open;
+ $("island").setAttribute("aria-expanded", isIslandExpanded ? "true" : "false");
+ $("islandExpanded").hidden = !isIslandExpanded;
+}
+
+export function renderIsland() {
+ var curS = activeS(), curB = activeB(), days = activeDays();
+ var status = getSlotStatus(curS, curB, days);
+ var n = new Date(), t = n.getHours() + n.getMinutes() / 60, d = todayNum();
+
+ $("islandUni").textContent = isLife() ? "🌿" : "🎓";
+ $("islandTitle").textContent = activeTitle();
+
+ if (status.empty) {
+  $("islandStatus").textContent = isLife() ? "Planning vierge · appui long = Scolaire" : "Aucun créneau · appui long = Libre";
+  $("islandSlotLabel").textContent = "PLANNING";
+  $("islandSlotName").textContent = "Aucun créneau";
+  $("islandSlotTime").textContent = isLife() ? "Clique sur la grille ou + pour planifier" : "Clique sur un jour pour ajouter un cours";
+ } else if (status.cur) {
+  var cs = curS[status.cur[1]];
+  $("islandStatus").textContent = "En cours : " + cs[0] + " · reste " + dur(status.cur[3] - t);
+  $("islandSlotLabel").textContent = "EN COURS";
+  $("islandSlotName").textContent = cs[1] + " " + cs[0];
+  $("islandSlotTime").textContent = "Fin à " + fh(status.cur[3]) + " (encore " + dur(status.cur[3] - t) + ")";
+ } else {
+  var ns = curS[status.nx[1]];
+  var dayPrefix = (status.best >= 24 || status.nx[0] !== d) ? (days[status.nx[0] - 1] + " ") : "";
+  $("islandStatus").textContent = "À suivre : " + ns[0] + " · dans " + dur(status.best);
+  $("islandSlotLabel").textContent = "À SUIVRE";
+  $("islandSlotName").textContent = ns[1] + " " + ns[0];
+  $("islandSlotTime").textContent = dayPrefix + fh(status.nx[2]) + " – " + fh(status.nx[3]);
+ }
+
+ var totalHours = curB.reduce(function (a, b) { return a + (b[3] - b[2]); }, 0);
+ var alertEl = $("islandAlert");
+ var insight = getTopPriorityInsight();
+
+ if (!isLife()) {
+  var pendingHw = state.homework.filter(function (x) { return x.status !== "done"; });
+  var overdueHw = pendingHw.filter(homeworkIsOverdue);
+  if (insight && insight.isOverload) { alertEl.hidden = false; alertEl.textContent = "Surcharge"; }
+  else if (overdueHw.length) { alertEl.hidden = false; alertEl.textContent = overdueHw.length + " retard"; }
+  else if (pendingHw.length) { alertEl.hidden = false; alertEl.textContent = pendingHw.length + " devoir" + (pendingHw.length > 1 ? "s" : ""); }
+  else if (insight && insight.urgent) { alertEl.hidden = false; alertEl.textContent = "Alerte note"; }
+  else alertEl.hidden = true;
+
+  $("islandWeekLabel").textContent = "SEMAINE SCOLAIRE";
+  $("islandWeekMain").textContent = Math.round(totalHours * 10) / 10 + " h · " + curB.length + " créneaux";
+  $("islandWeekSub").textContent = overdueHw.length
+   ? overdueHw.length + " devoir(s) en retard !"
+   : pendingHw.length ? pendingHw.length + " devoir(s) à faire" : "Tous les devoirs sont à jour";
+ } else {
+  var prog = todayLifeProgress();
+  if (insight && insight.isOverload) { alertEl.hidden = false; alertEl.textContent = "Surcharge"; }
+  else if (prog.total > 0) { alertEl.hidden = false; alertEl.textContent = prog.done + "/" + prog.total; }
+  else alertEl.hidden = true;
+
+  $("islandWeekLabel").textContent = "SEMAINE LIBRE (7J)";
+  $("islandWeekMain").textContent = prog.total ? (prog.done + "/" + prog.total + " faits aujourd’hui") : (Math.round(totalHours * 10) / 10 + " h planifiées");
+  $("islandWeekSub").textContent = state.lifeData.habits.length + " habitude(s) · " + curB.length + " créneau(x)";
+ }
+
+ var box = $("islandInsightBox");
+ if (insight) {
+  box.hidden = false;
+  box.classList.toggle("overload", !!insight.isOverload);
+  $("islandInsightLabel").textContent = insight.label;
+  $("islandInsightTitle").textContent = insight.title;
+  $("islandInsightBody").textContent = insight.body;
+ } else {
+  box.hidden = true;
+ }
+}
+
+export function triggerUniverseSwitch() {
+ if (isSwitchingUniverse) return;
+ isSwitchingUniverse = true;
+ var target = isLife() ? "school" : "life";
+ $("glitchBadge").textContent = target === "life" ? "🌿" : "🎓";
+ $("glitchTitle").textContent = target === "life" ? state.meta.lifeTitle.toUpperCase() : state.meta.schoolTitle.toUpperCase();
+
+ if (matchMedia("(prefers-reduced-motion: reduce)").matches) {
+  emit("universe:switch", target);
+  isSwitchingUniverse = false;
+  return;
+ }
+
+ var ov = $("glitchOverlay");
+ ov.hidden = false;
+ ov.classList.remove("active");
+ void ov.offsetWidth;
+ ov.classList.add("active");
+
+ setTimeout(function () { emit("universe:switch", target); }, 220);
+ setTimeout(function () {
+  ov.classList.remove("active");
+  ov.hidden = true;
+  isSwitchingUniverse = false;
+ }, 540);
+}
+
+export function setupIslandControls() {
+ var island = $("island"), holdTimer = null, startX = 0, startY = 0, longPressed = false, ignoreClickUntil = 0;
+
+ function clearHold() {
+  if (holdTimer) { clearTimeout(holdTimer); holdTimer = null; }
+  island.classList.remove("pressing");
+ }
+
+ island.addEventListener("pointerdown", function (e) {
+  if (e.button && e.button !== 0) return;
+  if (e.target.closest("#islandEditTitle, #islandOpenRecs")) return;
+  clearHold();
+  longPressed = false;
+  startX = e.clientX;
+  startY = e.clientY;
+  island.classList.add("pressing");
+  holdTimer = setTimeout(function () {
+   holdTimer = null;
+   longPressed = true;
+   ignoreClickUntil = Date.now() + 400;
+   island.classList.remove("pressing");
+   triggerUniverseSwitch();
+  }, 550);
+ });
+
+ island.addEventListener("pointermove", function (e) {
+  if (!holdTimer) return;
+  if (Math.hypot(e.clientX - startX, e.clientY - startY) > 12) clearHold();
+ });
+ island.addEventListener("pointerup", clearHold);
+ island.addEventListener("pointercancel", clearHold);
+ island.addEventListener("pointerleave", clearHold);
+ island.addEventListener("contextmenu", function (e) {
+  if (holdTimer || longPressed || Date.now() < ignoreClickUntil) e.preventDefault();
+ });
+
+ island.addEventListener("click", function (e) {
+  if (e.target.closest("#islandEditTitle, #islandOpenRecs")) return;
+  if (longPressed || Date.now() < ignoreClickUntil) {
+   longPressed = false;
+   e.preventDefault();
+   return;
+  }
+  setIslandExpanded(!isIslandExpanded);
+ });
+
+ island.addEventListener("keydown", function (e) {
+  if (e.target.closest("#islandEditTitle, #islandOpenRecs")) return;
+  if (e.key === "Enter" || e.key === " ") {
+   e.preventDefault();
+   setIslandExpanded(!isIslandExpanded);
+  }
+ });
+
+ $("islandEditTitle").onclick = function (e) {
+  e.stopPropagation();
+  $("titleSchoolInput").value = state.meta.schoolTitle;
+  $("titleLifeInput").value = state.meta.lifeTitle;
+  $("dTitle").showModal();
+ };
+ $("islandOpenRecs").onclick = function (e) {
+  e.stopPropagation();
+  setIslandExpanded(false);
+  emit("navigate", { universe: "school", view: "recommend" });
+ };
+ $("titleCancel").onclick = function () { $("dTitle").close(); };
+ $("titleForm").onsubmit = function (e) {
+  e.preventDefault();
+  var sc = $("titleSchoolInput").value.trim(), lf = $("titleLifeInput").value.trim();
+  if (sc) state.meta.schoolTitle = sc;
+  if (lf) state.meta.lifeTitle = lf;
+  saveMeta();
+  document.title = "My EDT · " + activeTitle();
+  $("dTitle").close();
+  renderIsland();
+ };
+}
