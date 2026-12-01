@@ -4,14 +4,18 @@ import {
  saveMeta, getSlotStatus, todayLifeProgress, homeworkIsOverdue, emit
 } from "./store.js";
 import { getTopPriorityInsight } from "./recommendations.js";
+import { SoundEngine } from "./audio.js";
 
 var isIslandExpanded = false;
 var isSwitchingUniverse = false;
 
-export function setIslandExpanded(open) {
- isIslandExpanded = !!open;
+export function setIslandExpanded(open, silent) {
+ var next = !!open;
+ var changed = next !== isIslandExpanded;
+ isIslandExpanded = next;
  $("island").setAttribute("aria-expanded", isIslandExpanded ? "true" : "false");
  $("islandExpanded").hidden = !isIslandExpanded;
+ if (!silent && changed) SoundEngine.island(isIslandExpanded);
 }
 
 export function renderIsland() {
@@ -90,6 +94,8 @@ export function triggerUniverseSwitch() {
  $("glitchBadge").textContent = target === "life" ? "🌿" : "🎓";
  $("glitchTitle").textContent = target === "life" ? state.meta.lifeTitle.toUpperCase() : state.meta.schoolTitle.toUpperCase();
 
+ SoundEngine.switchUniverse(target);
+
  if (matchMedia("(prefers-reduced-motion: reduce)").matches) {
   emit("universe:switch", target);
   isSwitchingUniverse = false;
@@ -166,16 +172,18 @@ export function setupIslandControls() {
 
  $("islandEditTitle").onclick = function (e) {
   e.stopPropagation();
+  SoundEngine.click();
   $("titleSchoolInput").value = state.meta.schoolTitle;
   $("titleLifeInput").value = state.meta.lifeTitle;
   $("dTitle").showModal();
  };
  $("islandOpenRecs").onclick = function (e) {
   e.stopPropagation();
-  setIslandExpanded(false);
+  SoundEngine.click();
+  setIslandExpanded(false, true);
   emit("navigate", { universe: "school", view: "recommend" });
  };
- $("titleCancel").onclick = function () { $("dTitle").close(); };
+ $("titleCancel").onclick = function () { SoundEngine.click(); $("dTitle").close(); };
  $("titleForm").onsubmit = function (e) {
   e.preventDefault();
   var sc = $("titleSchoolInput").value.trim(), lf = $("titleLifeInput").value.trim();
@@ -184,6 +192,7 @@ export function setupIslandControls() {
   saveMeta();
   document.title = "My EDT · " + activeTitle();
   $("dTitle").close();
+  SoundEngine.success();
   renderIsland();
  };
 }

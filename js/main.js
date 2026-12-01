@@ -1,24 +1,70 @@
-import { $, todayNum, reportAppError } from "./utils.js";
+import { $, esc, todayNum, reportAppError } from "./utils.js";
 import {
  state, isLife, activeDays, activeTitle, saveMeta,
  loadMeta, loadSchedule, loadLifeData, loadHomework, loadGrades, syncGradeSubjects, on
 } from "./store.js";
 import {
- setupInteractionGuards, setupInstallAndUpdateControls, registerAppServiceWorker,
- startReminderChecks, updateReminderUI, checkHomeworkReminders
+ setupInteractionGuards, setupInstallAndUpdateControls, registerAppServiceWorker
 } from "./pwa.js";
+import { SoundEngine } from "./audio.js";
+import {
+ startReminderWatcher, checkHomeworkReminders, updateReminderUI
+} from "./reminders.js";
 import { renderIsland, setIslandExpanded, setupIslandControls } from "./island.js";
 import { mobileQuery, setDisplayMode, renderSchedule, tick, openSlotModal, setupScheduleControls } from "./schedule.js";
 import { renderHomework, refreshHomeworkSubjectFilter, setupHomeworkControls } from "./homework.js";
 import { renderGrades, renderCoefficients, setupGradesControls } from "./grades.js";
 import { renderLifeHabits, renderLifeStats, setupLifeControls } from "./life.js";
-import { renderRecommendations } from "./recommendations.js";
+import { renderRecommendations, computeMentalLoad } from "./recommendations.js";
 import { playSplashScreen } from "./splash.js";
 import { ensureLegalConsent, setupLegalControls } from "./legal.js";
 import { maybeShowMajorKeynote, openKeynote, setupKeynoteControls } from "./keynote.js";
 
 window.addEventListener("error", function (ev) { reportAppError(ev && ev.message ? ev.message : "Erreur JavaScript"); });
 window.addEventListener("unhandledrejection", function (ev) { var r = ev && ev.reason; reportAppError(r && r.message ? r.message : r || "Erreur asynchrone"); });
+
+var toastTimer = null;
+var lastOverloaded = false;
+
+function showAppToast(payload) {
+ var toast = $("appToast");
+ if (!toast || !payload) return;
+ if (toastTimer) clearTimeout(toastTimer);
+ toast.innerHTML =
+  "<div class='app-toast-copy'>" +
+  "<small>" + esc(payload.label || "Rappel") + "</small>" +
+  "<strong>" + esc(payload.title || "Devoir à rendre") + "</strong>" +
+  (payload.subject ? "<span>" + esc(payload.subject) + " · " + esc(payload.dueDate || "") + "</span>" : "") +
+  "</div>" +
+  "<div class='app-toast-acts'>" +
+  "<button type='button' id='toastGoHw' class='primary'>Voir</button>" +
+  "<button type='button' id='toastClose' aria-label='Fermer'>✕</button>" +
+  "</div>";
+ toast.hidden = false;
+ $("toastGoHw").onclick = function () {
+  toast.hidden = true;
+  SoundEngine.click();
+  if (isLife()) applyUniverse("school", "homework");
+  else showAppView("homework");
+ };
+ $("toastClose").onclick = function () { toast.hidden = true; };
+ SoundEngine.alert();
+ toastTimer = setTimeout(function () { toast.hidden = true; }, 9000);
+}
+
+var reminderCallbacks = {
+ onInAppAlert: showAppToast,
+ onOpenHomework: function () {
+  if (isLife()) applyUniverse("school", "homework");
+  else showAppView("homework");
+ }
+};
+
+function checkOverloadTransition() {
+ var nowOver = computeMentalLoad().isOverloaded;
+ if (nowOver && !lastOverloaded) SoundEngine.alert();
+ lastOverloaded = nowOver;
+}
 
 function showAppView(view) {
  state.currentView = view;
@@ -63,7 +109,7 @@ function applyUniverse(target, initialView) {
  var t = todayNum(), maxD = activeDays().length;
  state.sel = (t >= 1 && t <= maxD) ? t : 1;
 
- setIslandExpanded(false);
+ setIslandExpanded(false, true);
  showAppView(initialView || "schedule");
  renderSchedule();
  if (isLife()) { renderLifeHabits(); renderLifeStats(); }
@@ -74,7 +120,7 @@ on("universe:switch", function (target) { applyUniverse(target); });
 on("navigate", function (payload) {
  if (!payload) return;
  if (payload.universe && payload.universe !== state.meta.universe) applyUniverse(payload.universe, payload.view);
- else { setIslandExpanded(false); showAppView(payload.view); }
+ else { setIslandExpanded(false, true); showAppView(payload.view); }
 });
 on("schedule:changed", function () {
  renderSchedule();
@@ -88,13 +134,50 @@ on("schedule:changed", function () {
   renderRecommendations();
  }
  renderIsland();
+ checkOverloadTransition();
 });
-on("homework:changed", function () { renderHomework(); renderSchedule(); renderRecommendations(); renderIsland(); });
+on("homework:changed", function () {
+ renderHomework();
+ renderSchedule();
+ renderRecommendations();
+ renderIsland();
+ checkOverloadTransition();
+ checkHomeworkReminders(state.homework, reminderCallbacks);
+});
 on("grades:changed", function () { renderGrades(); renderRecommendations(); renderIsland(); });
-on("life:changed", function () { renderLifeHabits(); renderLifeStats(); renderSchedule(); renderRecommendations(); renderIsland(); });
+on("life:changed", function () {
+ renderLifeHabits();
+ renderLifeStats();
+ renderSchedule();
+ renderRecommendations();
+ renderIsland();
+ checkOverloadTransition();
+});
 on("life:schedulePreset", function (p) { if (p) openSlotModal(-1, p.day, p.hour, p.catId); });
 on("tick", function () { renderIsland(); });
 on("keynote:open", function () { openKeynote(); });
+on("reminder:alert", showAppToast);
+
+/* ---- Branchements sonores globaux sans surcharger les modules ---- */
+function setupAudioInteractions() {
+ document.addEventListener("click", function (e) {
+  var btn = e.target.closest(".appnav button, #tabs button, .tools button:not(#snd), .hwfilters button, .hwadd, .grade-btn, .pwa-btn, .link-btn, [data-legal-tab]");
+  if (btn) SoundEngine.click();
+ });
+ document.addEventListener("change", function (e) {
+  if (e.target && e.target.classList && e.target.classList.contains("hwcheck")) {
+   if (e.target.checked) SoundEngine.success();
+   else SoundEngine.click();
+  }
+ });
+ $("tl").addEventListener("click", function (e) {
+  var lifeBtn = e.target.closest(".life-done-btn");
+  if (lifeBtn) {
+   if (!lifeBtn.classList.contains("checked")) SoundEngine.success("life");
+   else SoundEngine.click("life");
+  }
+ }, true);
+}
 
 /* ---- Initialisation ---- */
 setupInteractionGuards();
@@ -112,6 +195,7 @@ setupGradesControls();
 setupLifeControls();
 setupLegalControls();
 setupKeynoteControls();
+setupAudioInteractions();
 
 $("navSchedule").onclick = function () { showAppView("schedule"); };
 $("navHomework").onclick = function () { showAppView("homework"); };
@@ -125,12 +209,19 @@ try { refreshHomeworkSubjectFilter(); } catch (e) { reportAppError(e && e.messag
 try { applyUniverse(state.meta.universe); } catch (e) { reportAppError(e && e.message ? e.message : e); }
 try { renderHomework(); } catch (e) { reportAppError(e && e.message ? e.message : e); }
 try { setDisplayMode(mobileQuery); } catch (e) { reportAppError(e && e.message ? e.message : e); }
+lastOverloaded = computeMentalLoad().isOverloaded;
 
 setInterval(function () { try { tick(); } catch (e) { reportAppError(e && e.message ? e.message : e); } }, 30000);
-registerAppServiceWorker().then(function () { startReminderChecks(); });
-window.addEventListener("online", function () { registerAppServiceWorker().then(function () { updateReminderUI(); checkHomeworkReminders(); }); });
+registerAppServiceWorker().then(function () {
+ startReminderWatcher(function () { return state.homework; }, reminderCallbacks);
+});
+window.addEventListener("online", function () {
+ registerAppServiceWorker().then(function () {
+  updateReminderUI();
+  checkHomeworkReminders(state.homework, reminderCallbacks);
+ });
+});
 
-/* Séquence d'ouverture : Splash (5,5s) -> Consentement légal (1re fois) -> Keynote (màj majeure) */
 playSplashScreen()
  .then(function () { return ensureLegalConsent(); })
  .then(function () { return maybeShowMajorKeynote(); })

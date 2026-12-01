@@ -18,3 +18,11 @@ Application web progressive (PWA) hors ligne éditée par **Bumball Studios Craf
 
 - `index.html`, `style.css`, `css/overlays.css`, `manifest.webmanifest`, `sw.js` (`edt-v12`), `icons/`
 - `js/` : `main.js`, `store.js`, `utils.js`, `pwa.js`, `island.js`, `schedule.js`, `homework.js`, `grades.js`, `life.js`, `recommendations.js`, `splash.js`, `legal.js`, `keynote.js`
+
+ ## Nouveautés v2.0.1
+ 
+ - **🔊 UI Audio (`js/audio.js` — `SoundEngine`)** :
+   - Déblocage automatique de l’`AudioContext` dès la première interaction sans erreur console, avec bouton muet `🔊 / 🔇`.
+   - Double identité sonore douce (30–120 ms, filtre passe-bas anti-fatigue) : signature cristalline en Univers Scolaire et boisée/marimba en Univers Libre & Habitudes (micro-clics, pop Dynamic Island, whoosh glitch de bascule, mini-accord de réussite, carillon de rappel et palette audio Keynote).
+ - **🔔 Rappels intelligents avec rattrapage (`js/reminders.js`)** :
+   - Fenêtres `eve_18h` (veille dès 18 h) et `day_7h` (jour J dès 7 h) avec rattrapage automatique à l’ouverture ou au retour sur l’onglet, déduplication stricte (`${id}__${windowType}__${dueDate}`), toast in-app + notification système, et couche `reminderStorage` async prête pour Supabase.

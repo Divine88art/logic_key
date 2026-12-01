@@ -1,4 +1,5 @@
 import { $ } from "./utils.js";
+import { SoundEngine } from "./audio.js";
 
 export var APP_MAJOR_VERSION = "2.0.0";
 var MAJOR_VERSION_KEY = "edt-major-version";
@@ -106,6 +107,7 @@ function renderScene() {
  $("knPause").textContent = paused ? "▶ Reprendre" : "⏸ Pause";
 
  if (idx === 3) animateCounter($("knCounter"), 15.5);
+ SoundEngine.keynote(idx);
  scheduleNext();
 }
 
@@ -153,8 +155,8 @@ export function maybeShowMajorKeynote() {
 }
 
 export function setupKeynoteControls() {
- $("knSkip").onclick = closeKeynote;
- $("knPrev").onclick = function () { if (idx > 0) { idx--; renderScene(); } };
- $("knNext").onclick = function () { if (idx < SCENES.length - 1) { idx++; renderScene(); } else closeKeynote(); };
- $("knPause").onclick = function () { paused = !paused; renderScene(); };
+ $("knSkip").onclick = function () { SoundEngine.click(); closeKeynote(); };
+ $("knPrev").onclick = function () { if (idx > 0) { SoundEngine.click(); idx--; renderScene(); } };
+ $("knNext").onclick = function () { SoundEngine.click(); if (idx < SCENES.length - 1) { idx++; renderScene(); } else closeKeynote(); };
+ $("knPause").onclick = function () { SoundEngine.click(); paused = !paused; renderScene(); };
 }

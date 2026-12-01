@@ -247,3 +247,40 @@ dialog.legal-dialog { width: min(640px, 94vw); max-height: 88vh; }
 @media print {
  .splash, .keynote, .app-footer, .notice-inline, .pedagogy-note { display: none !important; }
 }
+/* ---- Toast rappels in-app & responsive barre d'outils ---- */
+.app-toast {
+ position: fixed;
+ left: 50%;
+ bottom: max(16px, env(safe-area-inset-bottom, 16px));
+ transform: translateX(-50%);
+ width: min(460px, calc(100vw - 24px));
+ z-index: 9500;
+ background: var(--card);
+ color: var(--tx);
+ border: 1px solid var(--line);
+ border-left: 4px solid var(--ac);
+ border-radius: 18px;
+ padding: 12px 14px;
+ box-shadow: 0 14px 36px #0004;
+ display: flex;
+ align-items: center;
+ justify-content: space-between;
+ gap: 12px;
+ animation: splashIn .28s ease-out;
+}
+.app-toast[hidden] { display: none; }
+.app-toast-copy { min-width: 0; flex: 1; }
+.app-toast-copy small { display: block; font-size: .7rem; font-weight: 800; color: var(--ac); text-transform: uppercase; letter-spacing: .06em; }
+.app-toast-copy strong { display: block; font-size: .92rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.app-toast-copy span { display: block; font-size: .78rem; color: var(--mu); margin-top: 2px; }
+.app-toast-acts { display: flex; gap: 6px; flex: none; }
+.app-toast-acts button { border: 1px solid var(--line); background: var(--bg); color: var(--tx); border-radius: 10px; padding: 7px 11px; font-weight: 750; cursor: pointer; }
+.app-toast-acts button.primary { background: var(--ac); color: var(--ac-fg); border-color: var(--ac); }
+
+@media (max-width: 1040px) {
+ header { flex-direction: column; align-items: center; gap: 10px; }
+ .tools { position: static; justify-content: center; }
+}
+@media print {
+ .app-toast { display: none !important; }
+}

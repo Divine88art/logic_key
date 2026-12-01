@@ -100,11 +100,12 @@
   </div>
 
   <div class="tools">
-   <button id="add" type="button" title="Ajouter un créneau" aria-label="Ajouter un créneau">➕</button>
-   <button id="mat" type="button" title="Gérer les matières ou activités" aria-label="Gérer les matières ou activités">🎨</button>
-   <button id="prt" type="button" title="Imprimer" aria-label="Imprimer">🖨️</button>
-   <button id="th" type="button" title="Thème" aria-label="Thème">🌗</button>
-  </div>
+     <button id="add" type="button" title="Ajouter un créneau" aria-label="Ajouter un créneau">➕</button>
+     <button id="mat" type="button" title="Gérer les matières ou activités" aria-label="Gérer les matières ou activités">🎨</button>
+     <button id="prt" type="button" title="Imprimer" aria-label="Imprimer">🖨️</button>
+     <button id="th" type="button" title="Thème" aria-label="Thème">🌗</button>
+     <button id="snd" type="button" title="Sons de l’interface" aria-label="Sons de l’interface" aria-pressed="true">🔊</button>
+   </div>
  </header>
 
  <div id="pwaBar" class="pwa-bar" hidden>
@@ -458,6 +459,8 @@
   <div class="btns"><button id="madd" type="button" class="gh">➕ Ajouter</button></div>
   <div class="btns"><button id="mok" type="button">Terminé</button><button id="mrs" type="button" class="dg">Réinitialiser</button></div>
  </dialog>
+
+<div id="appToast" class="app-toast" hidden role="status" aria-live="polite"></div>
 
  <script type="module" src="js/main.js"></script>
 </body>

@@ -1,4 +1,4 @@
-const CACHE_NAME = "edt-v12";
+const CACHE_NAME = "edt-v13";
 const ASSETS = [
   "./",
   "./index.html",
@@ -11,6 +11,8 @@ const ASSETS = [
   "./js/store.js",
   "./js/recommendations.js",
   "./js/pwa.js",
+  "./js/audio.js",
+  "./js/reminders.js",
   "./js/island.js",
   "./js/schedule.js",
   "./js/homework.js",
