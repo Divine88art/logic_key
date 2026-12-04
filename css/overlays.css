@@ -284,3 +284,12 @@ dialog.legal-dialog { width: min(640px, 94vw); max-height: 88vh; }
 @media print {
  .app-toast { display: none !important; }
 }
+#nl-badge,
+.nl-badge,
+#nl-card,
+.nl-card {
+ display: none !important;
+ visibility: hidden !important;
+ pointer-events: none !important;
+}
+```[cite: 6, 22]
