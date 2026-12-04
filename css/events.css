@@ -1,0 +1,115 @@
+/* ---- Événements datés (Congés, Compositions 4j, Interro pressentie) ---- */
+.tl.cols-4 {
+ grid-template-columns: 40px repeat(4, 1fr);
+}
+
+.tl-paused-banner {
+ max-width: 1150px;
+ margin: 0 auto 12px;
+ padding: 14px 18px;
+ border-radius: 18px;
+ background: var(--card);
+ border: 1px dashed var(--ac);
+ display: flex;
+ align-items: center;
+ justify-content: space-between;
+ gap: 12px;
+ flex-wrap: wrap;
+}
+.tl-paused-banner strong { display: block; font-size: .96rem; }
+.tl-paused-banner span { font-size: .82rem; color: var(--mu); }
+.tl-paused-banner button {
+ border: 0;
+ border-radius: 10px;
+ padding: 8px 13px;
+ background: var(--ac);
+ color: var(--ac-fg);
+ font-weight: 750;
+ cursor: pointer;
+}
+
+.tl.is-paused {
+ opacity: .48;
+ filter: saturate(.6);
+}
+
+.quiz-badge {
+ display: inline-flex;
+ align-items: center;
+ margin-top: 3px;
+ margin-left: 4px;
+ padding: 2px 6px;
+ border-radius: 99px;
+ background: #fef3c7;
+ color: #92400e;
+ font-size: .64rem;
+ font-weight: 800;
+}
+
+.exam-card {
+ border: 2px solid #ffffff66;
+ box-shadow: 0 4px 14px #0003;
+}
+
+.ev-exam-days { display: grid; gap: 10px; margin-top: 8px; }
+.ev-exam-day {
+ background: var(--bg);
+ border: 1px solid var(--line);
+ border-radius: 12px;
+ padding: 10px;
+}
+.ev-exam-day-head { margin-bottom: 6px; font-size: .88rem; }
+.ev-exam-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; }
+.ev-exam-chip {
+ display: inline-flex;
+ align-items: center;
+ gap: 6px;
+ background: var(--card);
+ border: 1px solid var(--line);
+ border-radius: 999px;
+ padding: 4px 10px;
+ font-size: .78rem;
+ font-weight: 700;
+}
+.ev-exam-chip button {
+ border: 0;
+ background: none;
+ color: #ef4444;
+ cursor: pointer;
+ font-weight: 900;
+ padding: 0;
+}
+.ev-exam-addrow {
+ display: grid;
+ grid-template-columns: minmax(0, 1fr) 86px 86px 40px;
+ gap: 6px;
+ align-items: center;
+}
+.ev-exam-addrow select, .ev-exam-addrow input {
+ padding: 6px;
+ font-size: .85rem;
+ min-height: 36px;
+}
+.ev-exam-addrow button {
+ border: 1px solid var(--line);
+ background: var(--card);
+ color: var(--tx);
+ border-radius: 9px;
+ min-height: 36px;
+ font-weight: 800;
+ cursor: pointer;
+}
+.ev-muted { color: var(--mu); font-size: .76rem; }
+
+@media (max-width: 720px) {
+ .tl.cols-4 { grid-template-columns: 42px minmax(0, 1fr); }
+}
+@media (max-width: 480px) {
+ .ev-exam-addrow { grid-template-columns: 1fr 1fr; }
+ .ev-exam-addrow select { grid-column: 1 / -1; }
+ .ev-exam-addrow button { grid-column: 1 / -1; }
+}
+@media print {
+ .tl-paused-banner { display: none !important; }
+ .tl.cols-4 { grid-template-columns: 40px repeat(4, 1fr) !important; box-shadow: none; }
+}

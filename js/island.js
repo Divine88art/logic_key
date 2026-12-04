@@ -1,9 +1,10 @@
-import { $, fh, dur, todayNum } from "./utils.js";
+import { $, fh, dur, todayNum, dateKey, niceDate } from "./utils.js";
 import {
  state, isLife, activeDays, activeS, activeB, activeTitle,
  saveMeta, getSlotStatus, todayLifeProgress, homeworkIsOverdue, emit
 } from "./store.js";
 import { getTopPriorityInsight } from "./recommendations.js";
+import { getActiveHoliday, getHolidayResumeInfo, getActiveExamWeek, getUpcomingExamWeek } from "./events.js";
 import { SoundEngine } from "./audio.js";
 
 var isIslandExpanded = false;
@@ -21,12 +22,28 @@ export function setIslandExpanded(open, silent) {
 export function renderIsland() {
  var curS = activeS(), curB = activeB(), days = activeDays();
  var status = getSlotStatus(curS, curB, days);
- var n = new Date(), t = n.getHours() + n.getMinutes() / 60, d = todayNum();
+ var n = new Date(), t = n.getHours() + n.getMinutes() / 60, d = todayNum(), todayStr = dateKey();
 
  $("islandUni").textContent = isLife() ? "🌿" : "🎓";
  $("islandTitle").textContent = activeTitle();
 
- if (status.empty) {
+ var holiday = !isLife() ? getActiveHoliday(todayStr) : null;
+ var examWeek = (!isLife() && !holiday) ? getActiveExamWeek(todayStr) : null;
+ var upcomingExam = (!isLife() && !holiday && !examWeek) ? getUpcomingExamWeek(todayStr) : null;
+
+ if (holiday) {
+  var resInfo = getHolidayResumeInfo(holiday, todayStr);
+  var resTxt = resInfo.daysRemaining === 1 ? "Reprise demain" : "Reprise dans " + resInfo.daysRemaining + " jours";
+  $("islandStatus").textContent = "Mode Congés · " + resTxt;
+  $("islandSlotLabel").textContent = "CONGÉS";
+  $("islandSlotName").textContent = "🏖️ " + holiday.label;
+  $("islandSlotTime").textContent = "Reprise le " + niceDate(resInfo.resumeDate);
+ } else if (examWeek) {
+  $("islandStatus").textContent = "Mode Compositions · " + examWeek.label;
+  $("islandSlotLabel").textContent = "EXAMENS (4J)";
+  $("islandSlotName").textContent = "📝 " + examWeek.label;
+  $("islandSlotTime").textContent = "Du " + niceDate(examWeek.startDate) + " au " + niceDate(examWeek.endDate);
+ } else if (status.empty) {
   $("islandStatus").textContent = isLife() ? "Planning vierge · appui long = Scolaire" : "Aucun créneau · appui long = Libre";
   $("islandSlotLabel").textContent = "PLANNING";
   $("islandSlotName").textContent = "Aucun créneau";
@@ -40,7 +57,9 @@ export function renderIsland() {
  } else {
   var ns = curS[status.nx[1]];
   var dayPrefix = (status.best >= 24 || status.nx[0] !== d) ? (days[status.nx[0] - 1] + " ") : "";
-  $("islandStatus").textContent = "À suivre : " + ns[0] + " · dans " + dur(status.best);
+  $("islandStatus").textContent = upcomingExam && upcomingExam.daysRemaining <= 7
+   ? ("J-" + upcomingExam.daysRemaining + " Devoirs · À suivre : " + ns[0])
+   : ("À suivre : " + ns[0] + " · dans " + dur(status.best));
   $("islandSlotLabel").textContent = "À SUIVRE";
   $("islandSlotName").textContent = ns[1] + " " + ns[0];
   $("islandSlotTime").textContent = dayPrefix + fh(status.nx[2]) + " – " + fh(status.nx[3]);
@@ -54,16 +73,21 @@ export function renderIsland() {
   var pendingHw = state.homework.filter(function (x) { return x.status !== "done"; });
   var overdueHw = pendingHw.filter(homeworkIsOverdue);
   if (insight && insight.isOverload) { alertEl.hidden = false; alertEl.textContent = "Surcharge"; }
+  else if (holiday) { alertEl.hidden = false; alertEl.textContent = "Congés"; }
+  else if (examWeek) { alertEl.hidden = false; alertEl.textContent = "Compositions"; }
   else if (overdueHw.length) { alertEl.hidden = false; alertEl.textContent = overdueHw.length + " retard"; }
+  else if (upcomingExam && upcomingExam.daysRemaining <= 14) { alertEl.hidden = false; alertEl.textContent = "J-" + upcomingExam.daysRemaining; }
   else if (pendingHw.length) { alertEl.hidden = false; alertEl.textContent = pendingHw.length + " devoir" + (pendingHw.length > 1 ? "s" : ""); }
-  else if (insight && insight.urgent) { alertEl.hidden = false; alertEl.textContent = "Alerte note"; }
+  else if (insight && insight.urgent) { alertEl.hidden = false; alertEl.textContent = "Alerte"; }
   else alertEl.hidden = true;
 
   $("islandWeekLabel").textContent = "SEMAINE SCOLAIRE";
-  $("islandWeekMain").textContent = Math.round(totalHours * 10) / 10 + " h · " + curB.length + " créneaux";
-  $("islandWeekSub").textContent = overdueHw.length
-   ? overdueHw.length + " devoir(s) en retard !"
-   : pendingHw.length ? pendingHw.length + " devoir(s) à faire" : "Tous les devoirs sont à jour";
+  $("islandWeekMain").textContent = holiday ? "En pause (Congés)" : examWeek ? "Compositions (Lun→Jeu)" : (Math.round(totalHours * 10) / 10 + " h · " + curB.length + " créneaux");
+  $("islandWeekSub").textContent = upcomingExam
+   ? ("J-" + upcomingExam.daysRemaining + " avant " + upcomingExam.event.label)
+   : overdueHw.length
+    ? overdueHw.length + " devoir(s) en retard !"
+    : pendingHw.length ? pendingHw.length + " devoir(s) à faire" : "Tous les devoirs sont à jour";
  } else {
   var prog = todayLifeProgress();
   if (insight && insight.isOverload) { alertEl.hidden = false; alertEl.textContent = "Surcharge"; }

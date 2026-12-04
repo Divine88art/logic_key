@@ -10,6 +10,7 @@
  <title>My EDT</title>
  <link rel="stylesheet" href="style.css">
  <link rel="stylesheet" href="css/overlays.css">
+ <link rel="stylesheet" href="css/events.css">
 </head>
 <body>
  <div class="bg"><i></i><i></i><i></i></div>
@@ -101,11 +102,12 @@
 
   <div class="tools">
      <button id="add" type="button" title="Ajouter un créneau" aria-label="Ajouter un créneau">➕</button>
+     <button id="evBtn" type="button" title="Congés, Devoirs 4j &amp; Interros" aria-label="Périodes et Examens">🗓️</button>
      <button id="mat" type="button" title="Gérer les matières ou activités" aria-label="Gérer les matières ou activités">🎨</button>
      <button id="prt" type="button" title="Imprimer" aria-label="Imprimer">🖨️</button>
      <button id="th" type="button" title="Thème" aria-label="Thème">🌗</button>
      <button id="snd" type="button" title="Sons de l’interface" aria-label="Sons de l’interface" aria-pressed="true">🔊</button>
-   </div>
+    </div>
  </header>
 
  <div id="pwaBar" class="pwa-bar" hidden>
@@ -126,6 +128,7 @@
 
  <div id="scheduleView">
   <div id="hero"></div>
+  <div id="scheduleModeBanner" class="tl-paused-banner" hidden></div>
   <div id="tabs"></div>
   <div class="tl" id="tl"></div>
   <div class="legend" id="l"></div>
@@ -473,6 +476,55 @@
   <div class="btns"><button id="madd" type="button" class="gh">➕ Ajouter</button></div>
   <div class="btns"><button id="mok" type="button">Terminé</button><button id="mrs" type="button" class="dg">Réinitialiser</button></div>
  </dialog>
+
+	<dialog id="dEvents" class="legal-dialog">
+		<h3>🗓️ Périodes datées &amp; Examens</h3>
+		  <p class="sub">Congés, semaines de devoirs (Lundi → Jeudi) et interrogations pressenties.</p>
+		  <form id="evForm">
+		   <label for="evType">Type d’événement</label>
+		   <select id="evType">
+		    <option value="holiday">🏖️ Congés / Jour férié</option>
+		    <option value="exam_week">📝 Semaine de Devoirs sur Table (4j)</option>
+		    <option value="quiz_alert">⚡ Interrogation pressentie</option>
+		   </select>
+		
+		   <div id="evHolidayFields">
+		    <label for="evHolLabel">Libellé</label>
+		    <input id="evHolLabel" maxlength="60" placeholder="Ex. : Congés de Noël, Jour férié…">
+		    <div class="two">
+		     <div><label for="evHolStart">Début</label><input id="evHolStart" type="date"></div>
+		     <div><label for="evHolEnd">Fin</label><input id="evHolEnd" type="date"></div>
+		    </div>
+		   </div>
+		
+		   <div id="evExamFields" hidden>
+		    <label for="evExamLabel">Libellé de la session</label>
+		    <input id="evExamLabel" maxlength="60" placeholder="Ex. : Devoirs sur table · 1er Semestre">
+		    <label for="evExamStart">Semaine concernée (calée sur Lundi → Jeudi)</label>
+		    <input id="evExamStart" type="date">
+		    <p id="evExamRangeHint" class="ev-muted"></p>
+		    <div id="evExamDays" class="ev-exam-days"></div>
+		   </div>
+		
+		   <div id="evQuizFields" hidden>
+		    <label for="evQuizSub">Matière concernée</label>
+		    <select id="evQuizSub"></select>
+		    <div class="two">
+		     <div><label for="evQuizDate">Date estimée</label><input id="evQuizDate" type="date"></div>
+		     <div><label for="evQuizChapter">Chapitre (facultatif)</label><input id="evQuizChapter" maxlength="80" placeholder="Ex. : Courant alternatif"></div>
+		    </div>
+		   </div>
+		
+		   <p id="evError" class="er" role="alert"></p>
+		   <div class="btns">
+		    <button type="submit" id="evSubmitBtn">Ajouter l’événement</button>
+		    <button type="button" id="evCancelEdit" class="gh" hidden>Nouveau</button>
+		    <button type="button" id="evClose" class="gh">Fermer</button>
+		   </div>
+		  </form>
+		  <h4 style="margin:14px 0 6px;font-size:.9rem">Événements enregistrés</h4>
+		  <div id="evList" class="grade-list"></div>
+		 </dialog>
 
 <div id="appToast" class="app-toast" hidden role="status" aria-live="polite"></div>
 

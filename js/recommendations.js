@@ -1,5 +1,6 @@
-import { $, esc, localDateTime } from "./utils.js";
-import { state, normalizeSemester, coefficient, nextClassInfo, formatSlotHint, homeworkIsOverdue } from "./store.js";
+import { $, esc, localDateTime, dateKey, niceDate } from "./utils.js";
+import { state, normalizeSemester, coefficient, subjectName, nextClassInfo, formatSlotHint, homeworkIsOverdue } from "./store.js";
+import { getActiveHoliday, getActiveQuizAlerts } from "./events.js";
 
 export function fmtGrade(n) {
  return n === null || n === undefined ? "—" : Number(n).toFixed(2).replace(".", ",") + "/20";
@@ -57,9 +58,7 @@ export function computeSemesterSummary(semester) {
 
  if (startedIncomplete.length > 0) status = "waiting";
  else if (completeRows.length > 0) {
-  completeRows.forEach(function (r) {
-   if (r.coef > 0) { totalWeighted += r.weighted; totalCoef += r.coef; }
-  });
+  completeRows.forEach(function (r) { if (r.coef > 0) { totalWeighted += r.weighted; totalCoef += r.coef; } });
   if (totalCoef > 0) { generalAverage = totalWeighted / totalCoef; status = "ok"; }
   else status = "waiting";
  }
@@ -72,8 +71,8 @@ export function computeSemesterSummary(semester) {
 }
 
 export function computeMentalLoad() {
- /* Exclut "Temps libre" (free) des heures de cours effectives */
- var schoolHours = state.B.reduce(function (a, b) {
+ var holiday = getActiveHoliday(dateKey());
+ var schoolHours = holiday ? 0 : state.B.reduce(function (a, b) {
   return b[1] === "free" ? a : a + (b[3] - b[2]);
  }, 0);
  var pendingHw = state.homework.filter(function (x) { return x.status !== "done"; });
@@ -84,30 +83,29 @@ export function computeMentalLoad() {
   return d && d >= now && d <= in48h;
  }).length;
 
- var lifeHours = state.lifeData.B.reduce(function (a, b) {
-  return b[1] === "free" ? a : a + (b[3] - b[2]);
- }, 0);
+ var lifeHours = state.lifeData.B.reduce(function (a, b) { return b[1] === "free" ? a : a + (b[3] - b[2]); }, 0);
  var habitsCount = state.lifeData.habits.length;
  var totalHours = schoolHours + lifeHours;
  var lifeActive = lifeHours > 0 || habitsCount > 0;
 
- /* Score de pression ajoutée (les cours de base seuls ne déclenchent jamais la surcharge) */
- var schoolPressure = overdueHw * 2.5 + urgentHw * 1.5 + Math.max(0, pendingHw.length - 2) * 0.6;
- if (schoolHours >= 40 && (pendingHw.length >= 3 || overdueHw >= 1)) schoolPressure += 1.5;
+ var schoolPressure = holiday ? 0 : (overdueHw * 2.5 + urgentHw * 1.5 + Math.max(0, pendingHw.length - 2) * 0.6);
+ if (!holiday && schoolHours >= 40 && (pendingHw.length >= 3 || overdueHw >= 1)) schoolPressure += 1.5;
 
  var lifePressure = (lifeHours / 4) + habitsCount * 0.75;
-
- var isOverloaded = (lifeActive && schoolPressure >= 3 && lifePressure >= 3 && (schoolPressure + lifePressure) >= 7.5)
+ var isOverloaded = !holiday && (
+  (lifeActive && schoolPressure >= 3 && lifePressure >= 3 && (schoolPressure + lifePressure) >= 7.5)
   || (overdueHw >= 2 && (lifeHours >= 8 || habitsCount >= 4))
-  || (schoolHours >= 42 && lifeHours >= 18 && pendingHw.length >= 2);
+  || (schoolHours >= 42 && lifeHours >= 18 && pendingHw.length >= 2)
+ );
 
  var level = isOverloaded
   ? "high"
-  : (schoolPressure >= 3 || (lifeActive && (schoolPressure + lifePressure) >= 5.5))
+  : (!holiday && (schoolPressure >= 3 || (lifeActive && (schoolPressure + lifePressure) >= 5.5)))
    ? "moderate"
    : "balanced";
 
  return {
+  holidayLabel: holiday ? holiday.label : "",
   schoolHours: Math.round(schoolHours * 10) / 10,
   lifeHours: Math.round(lifeHours * 10) / 10,
   totalHours: Math.round(totalHours * 10) / 10,
@@ -122,6 +120,7 @@ export function computeMentalLoad() {
 
 export function computeRealtimeRecommendations(semester) {
  var summary = computeSemesterSummary(semester), load = computeMentalLoad(), cards = [];
+ var todayStr = dateKey();
 
  if (load.isOverloaded) {
   cards.push({
@@ -131,6 +130,20 @@ export function computeRealtimeRecommendations(semester) {
    method: "Action : mets en pause 1 à 2 habitudes non prioritaires aujourd’hui, traite d’abord les devoirs urgents et bloque une pause de 30 min sans écran."
   });
  }
+
+ /* Alertes d'interrogations pressenties */
+ getActiveQuizAlerts(todayStr).forEach(function (qa) {
+  if (qa.daysRemaining > 3) return;
+  var when = qa.daysRemaining === 0 ? "Aujourd’hui" : qa.daysRemaining === 1 ? "Demain" : ("Dans " + qa.daysRemaining + " j");
+  var name = subjectName(qa.subjectId);
+  cards.push({
+   urgent: qa.daysRemaining <= 1,
+   score: qa.daysRemaining <= 1 ? 650 : 380,
+   title: "⚡ Interrogation pressentie · " + name + " (" + when + ")",
+   body: "Date estimée : " + niceDate(qa.event.date) + (qa.event.chapter ? " · Chapitre : " + qa.event.chapter : "") + ".",
+   method: "Action (la veille) : bloque un créneau de révision rapide de 30–45 min (relire la leçon + 2 exercices clés)."
+  });
+ });
 
  summary.rows.forEach(function (st) {
   if (!st.hasAny) return;
@@ -224,7 +237,10 @@ export function renderRecommendations() {
  else if (summary.status === "waiting") bilanText = "Moyenne générale du Semestre " + state.activeSemester + " <strong>en attente</strong> (matières incomplètes : " + esc(summary.startedIncomplete.map(function (r) { return r.name + " — manque " + r.missing.join(", "); }).join(" ; ")) + "). Les conseils ci-dessous analysent déjà tes notes disponibles.";
  else bilanText = "Moyenne générale pondérée du Semestre " + state.activeSemester + " : <strong>" + fmtGrade(summary.generalAverage) + "</strong> (" + fmtPoints(summary.totalWeighted) + " pts / " + summary.totalCoef + " coef., " + summary.completeCount + "/" + summary.activeCount + " matières complètes).";
 
- var loadBadge = load.isOverloaded ? "🔴 Surcharge détectée" : load.level === "moderate" ? "🟠 Charge soutenue" : "🟢 Charge équilibrée";
+ var loadBadge = load.holidayLabel
+  ? "🏖️ Mode Congés (" + esc(load.holidayLabel) + ")"
+  : load.isOverloaded ? "🔴 Surcharge détectée" : load.level === "moderate" ? "🟠 Charge soutenue" : "🟢 Charge équilibrée";
+
  var html =
   "<div class='grade-panel'><h3>Ton bilan · Semestre " + state.activeSemester + "</h3><p>" + bilanText + "</p>" +
   "<p style='margin-top:8px'><strong>Équilibre Univers 1 × Univers 2 : " + loadBadge + "</strong> — Scolaire : " + load.schoolHours + " h/sem & " + load.pendingHw + " devoir(s) · Libre : " + load.lifeHours + " h/sem & " + load.habitsCount + " habitude(s).</p></div>";

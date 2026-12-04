@@ -10,6 +10,7 @@ import { SoundEngine } from "./audio.js";
 import {
  startReminderWatcher, checkHomeworkReminders, updateReminderUI
 } from "./reminders.js";
+import { loadEvents, setupEventsControls } from "./events.js";
 import { renderIsland, setIslandExpanded, setupIslandControls } from "./island.js";
 import { mobileQuery, setDisplayMode, renderSchedule, tick, openSlotModal, setupScheduleControls } from "./schedule.js";
 import { renderHomework, refreshHomeworkSubjectFilter, setupHomeworkControls } from "./homework.js";
@@ -136,6 +137,12 @@ on("schedule:changed", function () {
  renderIsland();
  checkOverloadTransition();
 });
+on("events:changed", function () {
+ renderSchedule();
+ renderRecommendations();
+ renderIsland();
+ checkOverloadTransition();
+});
 on("homework:changed", function () {
  renderHomework();
  renderSchedule();
@@ -158,7 +165,7 @@ on("tick", function () { renderIsland(); });
 on("keynote:open", function () { openKeynote(); });
 on("reminder:alert", showAppToast);
 
-/* ---- Branchements sonores globaux sans surcharger les modules ---- */
+/* ---- Branchements sonores globaux ---- */
 function setupAudioInteractions() {
  document.addEventListener("click", function (e) {
   var btn = e.target.closest(".appnav button, #tabs button, .tools button:not(#snd), .hwfilters button, .hwadd, .grade-btn, .pwa-btn, .link-btn, [data-legal-tab]");
@@ -186,10 +193,12 @@ try { loadSchedule(); } catch (e) { reportAppError(e && e.message ? e.message : 
 try { loadLifeData(); } catch (e) { reportAppError(e && e.message ? e.message : e); }
 try { loadHomework(); } catch (e) { reportAppError(e && e.message ? e.message : e); }
 try { loadGrades(); } catch (e) { reportAppError(e && e.message ? e.message : e); }
+try { loadEvents(); } catch (e) { reportAppError(e && e.message ? e.message : e); }
 
 setupInstallAndUpdateControls();
 setupIslandControls();
 setupScheduleControls();
+setupEventsControls();
 setupHomeworkControls();
 setupGradesControls();
 setupLifeControls();
