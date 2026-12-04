@@ -1,12 +1,13 @@
 import { $, esc, fh, dur, t2s, s2t, fgOf, todayNum, dateKey } from "./utils.js";
 import {
  state, isLife, activeDays, activeS, activeB, saveActive,
- loadSchedule, loadLifeData, SCHOOL_KEY, LIFE_KEY,
+ loadSchedule, loadLifeData, SCHOOL_KEY, LIFE_KEY, LIFE_PRESETS,
  homeworkCounts, nextClassInfo, countdownText, getSlotStatus,
  isLifeBlockDone, toggleLifeBlockDone, emit
 } from "./store.js";
 
 var T0 = 7, T1 = 19, hk = "", ed = -1;
+var PAL = ["#10B981", "#06B6D4", "#3B82F6", "#8B5CF6", "#F59E0B", "#EC4899", "#E76F51", "#16A085"];
 export var mobileQuery = window.matchMedia("(max-width: 720px)");
 
 export function setDisplayMode(e) {
@@ -137,7 +138,7 @@ export function tick() {
  var status = getSlotStatus(curS, curB, days);
  if (status.empty) {
   H.innerHTML = isLife()
-   ? "<div class='hero' style='background:var(--card);color:var(--tx)'><div class='big'>🌿</div><div class='grow'><div class='lab'>LIBRE &amp; HABITUDES</div><h2>Planning 7 jours vierge</h2><p>Clique sur un jour de la grille, sur ➕ ou va dans « Habitudes &amp; Suivi » pour choisir tes activités.</p></div></div>"
+   ? "<div class='hero' style='background:var(--card);color:var(--tx)'><div class='big'>🌿</div><div class='grow'><div class='lab'>LIBRE &amp; HABITUDES</div><h2>Planning 7 jours vierge</h2><p>Clique sur un jour de la grille, sur ➕ ou va dans « Habitudes &amp; Suivi » pour planifier librement tes activités.</p></div></div>"
    : "<div class='hero' style='background:var(--card);color:var(--tx)'><div class='big'>📅</div><div class='grow'><div class='lab'>EMPLOI DU TEMPS</div><h2>Aucun cours programmé</h2><p>Ajoute un cours avec le bouton ➕ ou en cliquant sur la grille.</p></div></div>";
   hk = "";
   emit("tick");
@@ -169,24 +170,62 @@ export function tick() {
  emit("tick");
 }
 
+function syncCustomActivityVisibility() {
+ var wrap = $("bCustomWrap"), selEl = $("bs");
+ if (!wrap || !selEl) return;
+ wrap.hidden = !isLife() || selEl.value !== "__custom__";
+}
+
 export function openSlotModal(i, presetDay, presetStart, presetCatId) {
  var curS = activeS(), curB = activeB(), days = activeDays(), keys = Object.keys(curS);
- if (!keys.length) {
-  alert("Ajoute d’abord au moins une activité dans 🎨 (ou choisis-en une depuis « Habitudes & Suivi »).");
+ if (!isLife() && !keys.length) {
+  alert("Ajoute d’abord une matière dans 🎨.");
   $("mat").click();
   return;
  }
+
  $("bsLab").textContent = isLife() ? "Activité" : "Matière";
- $("bs").innerHTML = keys.map(function (k) { return "<option value='" + esc(k) + "'>" + esc(curS[k][1]) + " " + esc(curS[k][0]) + "</option>"; }).join("");
+ if (!isLife()) {
+  $("bs").innerHTML = keys.map(function (k) {
+   return "<option value='" + esc(k) + "'>" + esc(curS[k][1]) + " " + esc(curS[k][0]) + "</option>";
+  }).join("");
+ } else {
+  var optsHtml = "";
+  if (keys.length) {
+   optsHtml += "<optgroup label='Mes activités'>" + keys.map(function (k) {
+    return "<option value='" + esc(k) + "'>" + esc(curS[k][1]) + " " + esc(curS[k][0]) + "</option>";
+   }).join("") + "</optgroup>";
+  }
+  optsHtml += "<option value='__custom__'>➕ Créer une activité libre…</option>";
+  var unusedPresets = LIFE_PRESETS.filter(function (p) { return !curS[p.id]; });
+  if (unusedPresets.length) {
+   optsHtml += "<optgroup label='Panoplie prête à l’emploi'>" + unusedPresets.map(function (p) {
+    return "<option value='preset:" + esc(p.id) + "'>" + esc(p.icon + " " + p.name) + "</option>";
+   }).join("") + "</optgroup>";
+  }
+  $("bs").innerHTML = optsHtml;
+ }
+
  $("bd").innerHTML = days.map(function (n, j) { return "<option value='" + (j + 1) + "'>" + n + "</option>"; }).join("");
  ed = i;
+
  var dDay = (presetDay >= 1 && presetDay <= days.length) ? presetDay : state.sel;
- var dStart = Number.isFinite(presetStart) ? presetStart : 8, dEnd = Math.min(23.5, dStart + 2);
- var dCat = (presetCatId && curS[presetCatId]) ? presetCatId : keys[0];
+ var dStart = Number.isFinite(presetStart) ? presetStart : 8;
+ var dEnd = Math.min(23.5, dStart + 2);
+ var dCat = (presetCatId && curS[presetCatId]) ? presetCatId : (keys.length ? keys[0] : "__custom__");
  var b = i >= 0 ? curB[i] : [dDay, dCat, dStart, dEnd];
+
  $("bt").textContent = i >= 0 ? (isLife() ? "✏️ Modifier l’activité" : "✏️ Modifier le cours") : (isLife() ? "➕ Ajouter une activité" : "➕ Ajouter un cours");
- $("bs").value = b[1]; $("bd").value = b[0]; $("b1").value = t2s(b[2]); $("b2").value = t2s(b[3]);
- $("be").textContent = ""; $("bdl").style.display = i >= 0 ? "" : "none";
+ $("bs").value = b[1];
+ $("bd").value = b[0];
+ $("b1").value = t2s(b[2]);
+ $("b2").value = t2s(b[3]);
+ $("bCustomIcon").value = "🌿";
+ $("bCustomName").value = "";
+ $("bCustomColor").value = PAL[Math.floor(Math.random() * PAL.length)];
+ $("be").textContent = "";
+ $("bdl").style.display = i >= 0 ? "" : "none";
+ syncCustomActivityVisibility();
  $("dB").showModal();
 }
 
@@ -194,6 +233,7 @@ export function setupScheduleControls() {
  if (mobileQuery.addEventListener) mobileQuery.addEventListener("change", setDisplayMode);
  else mobileQuery.addListener(setDisplayMode);
 
+ $("bs").onchange = syncCustomActivityVisibility;
  $("add").onclick = function () { openSlotModal(-1); };
  $("bcx").onclick = function () { $("dB").close(); };
  $("bdl").onclick = function () {
@@ -206,6 +246,26 @@ export function setupScheduleControls() {
   var curS = activeS(), curB = activeB(), d = +$("bd").value, s = s2t($("b1").value), e = s2t($("b2").value), k = $("bs").value;
   if (isNaN(s) || isNaN(e)) { $("be").textContent = "Choisis une heure de début et de fin."; return; }
   if (e <= s) { $("be").textContent = "La fin doit être après le début."; return; }
+
+  if (isLife() && k === "__custom__") {
+   var name = $("bCustomName").value.trim();
+   var icon = $("bCustomIcon").value.trim() || "🌿";
+   var color = $("bCustomColor").value || "#10B981";
+   if (!name) {
+    $("be").textContent = "Donne un nom à cette activité.";
+    $("bCustomName").focus();
+    return;
+   }
+   k = "act-" + Date.now().toString(36) + Math.floor(Math.random() * 999);
+   curS[k] = [name, icon, color, fgOf(color), "bob"];
+  } else if (isLife() && k.indexOf("preset:") === 0) {
+   var pid = k.slice(7);
+   var preset = LIFE_PRESETS.find(function (p) { return p.id === pid; });
+   if (!preset) { $("be").textContent = "Activité introuvable."; return; }
+   if (!curS[preset.id]) curS[preset.id] = [preset.name, preset.icon, preset.color, fgOf(preset.color), preset.anim || "bob"];
+   k = preset.id;
+  }
+
   var o = curB.filter(function (b, j) { return j != ed && b[0] == d && s < b[3] && e > b[2]; })[0];
   if (o) { $("be").textContent = "Ce créneau chevauche : " + curS[o[1]][0] + " (" + fh(o[2]) + " – " + fh(o[3]) + ")"; return; }
   var nb = [d, k, s, e];
@@ -216,7 +276,6 @@ export function setupScheduleControls() {
   emit("schedule:changed");
  };
 
- var PAL = ["#10B981", "#06B6D4", "#3B82F6", "#8B5CF6", "#F59E0B", "#EC4899", "#E76F51", "#16A085"];
  function row(k, s) {
   return "<div class='mr' data-k='" + esc(k) + "'><input class='me' maxlength='4' value=\"" + esc(s[1]) + "\"><input class='mn' placeholder='Nom' value=\"" + esc(s[0]) + "\"><input class='mc' type='color' value='" + esc(s[2]) + "'><button type='button' class='mx' title='Supprimer'>🗑️</button></div>";
  }
@@ -229,10 +288,8 @@ export function setupScheduleControls() {
   $("dM").showModal();
  };
  $("madd").onclick = function () {
-  var d = document.createElement("div");
-  d.innerHTML = row("", ["", isLife() ? "🌿" : "📚", PAL[Math.floor(Math.random() * PAL.length)]]);
-  $("ml").appendChild(d.firstChild);
-  $("ml").scrollTop = 9999;
+  var d = document.createElement("div"); d.innerHTML = row("", ["", isLife() ? "🌿" : "📚", PAL[Math.floor(Math.random() * PAL.length)]]);
+  $("ml").appendChild(d.firstChild); $("ml").scrollTop = 9999;
  };
  $("ml").onclick = function (e) {
   if (!e.target.classList.contains("mx")) return;
@@ -251,32 +308,17 @@ export function setupScheduleControls() {
   [].forEach.call($("ml").children, function (r) {
    var k = r.dataset.k, n = r.querySelector(".mn").value.trim(), e = r.querySelector(".me").value.trim() || (isLife() ? "🌿" : "📚"), c = r.querySelector(".mc").value;
    if (!n) return;
-   if (k) {
-    var s = curS[k]; if (!s) return;
-    if (s[2] != c) { s[2] = c; s[3] = fgOf(c); }
-    s[0] = n; s[1] = e;
-   } else {
-    curS["s" + Date.now() + Math.floor(Math.random() * 999)] = [n, e, c, fgOf(c), "bob"];
-   }
+   if (k) { var s = curS[k]; if (!s) return; if (s[2] != c) { s[2] = c; s[3] = fgOf(c); } s[0] = n; s[1] = e; }
+   else curS["s" + Date.now() + Math.floor(Math.random() * 999)] = [n, e, c, fgOf(c), "bob"];
   });
-  saveActive();
-  $("dM").close();
-  emit("schedule:changed");
+  saveActive(); $("dM").close(); emit("schedule:changed");
  };
  $("mrs").onclick = function () {
-  var msg = isLife()
-   ? "Vider complètement l’univers Libre & Habitudes (planning 7j, habitudes et historique) ?"
-   : "Remettre l'emploi du temps scolaire d'origine ? Tes modifications de créneaux/matières seront perdues.";
+  var msg = isLife() ? "Vider complètement l’univers Libre & Habitudes (planning 7j, habitudes et historique) ?" : "Remettre l'emploi du temps scolaire d'origine ? Tes modifications de créneaux/matières seront perdues.";
   if (!confirm(msg)) return;
-  if (isLife()) {
-   try { localStorage.removeItem(LIFE_KEY); } catch (e) {}
-   loadLifeData();
-  } else {
-   try { localStorage.removeItem(SCHOOL_KEY); } catch (e) {}
-   loadSchedule();
-  }
-  $("dM").close();
-  emit("schedule:changed");
+  if (isLife()) { try { localStorage.removeItem(LIFE_KEY); } catch (e) {} loadLifeData(); }
+  else { try { localStorage.removeItem(SCHOOL_KEY); } catch (e) {} loadSchedule(); }
+  $("dM").close(); emit("schedule:changed");
  };
 
  $("prt").onclick = function () { window.print(); };

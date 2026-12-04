@@ -437,20 +437,34 @@
  </dialog>
 
  <dialog id="dB">
-  <h3 id="bt"></h3>
-  <label for="bs" id="bsLab">Matière</label><select id="bs"></select>
-  <label for="bd">Jour</label><select id="bd"></select>
-  <div class="two">
-   <div><label for="b1">Début</label><input type="time" id="b1" step="900"></div>
-   <div><label for="b2">Fin</label><input type="time" id="b2" step="900"></div>
-  </div>
-  <p class="er" id="be"></p>
-  <div class="btns">
-   <button id="bsv" type="button">Enregistrer</button>
-   <button id="bdl" type="button" class="dg">Supprimer</button>
-   <button id="bcx" type="button" class="gh">Annuler</button>
-  </div>
- </dialog>
+   <h3 id="bt"></h3>
+   <label for="bs" id="bsLab">Matière</label><select id="bs"></select>
+   <div id="bCustomWrap" hidden>
+    <div class="two">
+     <div style="flex:0 0 82px">
+      <label for="bCustomIcon">Emoji</label>
+      <input id="bCustomIcon" maxlength="4" value="🌿">
+     </div>
+     <div>
+      <label for="bCustomName">Nom de l’activité libre</label>
+      <input id="bCustomName" maxlength="60" placeholder="Ex. : Foot, Révision, Cinéma…">
+     </div>
+    </div>
+    <label for="bCustomColor">Couleur</label>
+    <input id="bCustomColor" type="color" value="#10B981" style="height:42px;padding:3px">
+   </div>
+   <label for="bd">Jour</label><select id="bd"></select>
+   <div class="two">
+    <div><label for="b1">Début</label><input type="time" id="b1" step="300"></div>
+    <div><label for="b2">Fin</label><input type="time" id="b2" step="300"></div>
+   </div>
+   <p class="er" id="be"></p>
+   <div class="btns">
+    <button id="bsv" type="button">Enregistrer</button>
+    <button id="bdl" type="button" class="dg">Supprimer</button>
+    <button id="bcx" type="button" class="gh">Annuler</button>
+   </div>
+  </dialog>
 
  <dialog id="dM">
   <h3 id="mt">🎨 Mes matières</h3>
