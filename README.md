@@ -26,3 +26,9 @@ Application web progressive (PWA) hors ligne éditée par **Bumball Studios Craf
    - Double identité sonore douce (30–120 ms, filtre passe-bas anti-fatigue) : signature cristalline en Univers Scolaire et boisée/marimba en Univers Libre & Habitudes (micro-clics, pop Dynamic Island, whoosh glitch de bascule, mini-accord de réussite, carillon de rappel et palette audio Keynote).
  - **🔔 Rappels intelligents avec rattrapage (`js/reminders.js`)** :
    - Fenêtres `eve_18h` (veille dès 18 h) et `day_7h` (jour J dès 7 h) avec rattrapage automatique à l’ouverture ou au retour sur l’onglet, déduplication stricte (`${id}__${windowType}__${dueDate}`), toast in-app + notification système, et couche `reminderStorage` async prête pour Supabase.
+## Nouveautés v2.1.0
+
+- **🗓️ Périodes datées (`js/events.js`)** : Congés/jours fériés (mise en pause de l’Univers 1 + compte à rebours de reprise), Semaine de devoirs sur table 4j (Lundi → Jeudi en Mode Compositions) et Interrogations pressenties (badge `⚡` + révision rapide la veille).
+- **🗺️ Copilote & Guideline intelligente (`js/guideline.js`)** : score de priorité `(Coefficient × Fragilité) ÷ Proximité` et découpage automatique des révisions sur les vrais créneaux libres de l’Univers 2 (week-end, congés, soirs d’examens) avec suivi et injection en 1 clic dans le Planning 7j.
+- **🔊 Audio Design avancé (`js/audio.js`)** : synthèse FM cristalline (Scolaire) et modélisation bois/marimba avec micro-réverbération stéréo et compresseur maître.
+- **🎬 Keynote v2.1.0** : présentation animée incrémentée pour les nouveautés majeures.

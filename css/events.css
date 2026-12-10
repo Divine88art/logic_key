@@ -113,3 +113,14 @@
  .tl-paused-banner { display: none !important; }
  .tl.cols-4 { grid-template-columns: 40px repeat(4, 1fr) !important; box-shadow: none; }
 }
+/* ---- Guideline & Priorités (Étape 2) ---- */
+.gl-empty-cta {
+ display: flex;
+ align-items: center;
+ justify-content: space-between;
+ gap: 12px;
+ flex-wrap: wrap;
+}
+.gl-block.is-done { opacity: .68; }
+.gl-act { display: flex; align-items: center; }
+.gl-inject { min-height: 36px; padding: 6px 10px; font-size: .78rem; white-space: nowrap; }

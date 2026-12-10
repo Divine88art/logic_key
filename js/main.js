@@ -11,6 +11,7 @@ import {
  startReminderWatcher, checkHomeworkReminders, updateReminderUI
 } from "./reminders.js";
 import { loadEvents, setupEventsControls } from "./events.js";
+import { loadGuidelineState, renderGuideline } from "./guideline.js";
 import { renderIsland, setIslandExpanded, setupIslandControls } from "./island.js";
 import { mobileQuery, setDisplayMode, renderSchedule, tick, openSlotModal, setupScheduleControls } from "./schedule.js";
 import { renderHomework, refreshHomeworkSubjectFilter, setupHomeworkControls } from "./homework.js";
@@ -67,6 +68,11 @@ function checkOverloadTransition() {
  lastOverloaded = nowOver;
 }
 
+function refreshRecommendationsAndGuideline() {
+ renderGuideline();
+ renderRecommendations();
+}
+
 function showAppView(view) {
  state.currentView = view;
  var views = {
@@ -90,7 +96,7 @@ function showAppView(view) {
 
  if (view === "homework") { refreshHomeworkSubjectFilter(); renderHomework(); }
  if (view === "grades") renderGrades();
- if (view === "recommend") renderRecommendations();
+ if (view === "recommend") refreshRecommendationsAndGuideline();
  if (view === "lifeHabits") renderLifeHabits();
  if (view === "lifeStats") renderLifeStats();
 }
@@ -132,31 +138,31 @@ on("schedule:changed", function () {
   syncGradeSubjects();
   renderGrades();
   if (!$("gradeCoefficients").hidden) renderCoefficients();
-  renderRecommendations();
+  refreshRecommendationsAndGuideline();
  }
  renderIsland();
  checkOverloadTransition();
 });
 on("events:changed", function () {
  renderSchedule();
- renderRecommendations();
+ refreshRecommendationsAndGuideline();
  renderIsland();
  checkOverloadTransition();
 });
 on("homework:changed", function () {
  renderHomework();
  renderSchedule();
- renderRecommendations();
+ refreshRecommendationsAndGuideline();
  renderIsland();
  checkOverloadTransition();
  checkHomeworkReminders(state.homework, reminderCallbacks);
 });
-on("grades:changed", function () { renderGrades(); renderRecommendations(); renderIsland(); });
+on("grades:changed", function () { renderGrades(); refreshRecommendationsAndGuideline(); renderIsland(); });
 on("life:changed", function () {
  renderLifeHabits();
  renderLifeStats();
  renderSchedule();
- renderRecommendations();
+ refreshRecommendationsAndGuideline();
  renderIsland();
  checkOverloadTransition();
 });
@@ -172,7 +178,7 @@ function setupAudioInteractions() {
   if (btn) SoundEngine.click();
  });
  document.addEventListener("change", function (e) {
-  if (e.target && e.target.classList && e.target.classList.contains("hwcheck")) {
+  if (e.target && e.target.classList && e.target.classList.contains("hwcheck") && !e.target.hasAttribute("data-gl-done")) {
    if (e.target.checked) SoundEngine.success();
    else SoundEngine.click();
   }
@@ -194,6 +200,7 @@ try { loadLifeData(); } catch (e) { reportAppError(e && e.message ? e.message : 
 try { loadHomework(); } catch (e) { reportAppError(e && e.message ? e.message : e); }
 try { loadGrades(); } catch (e) { reportAppError(e && e.message ? e.message : e); }
 try { loadEvents(); } catch (e) { reportAppError(e && e.message ? e.message : e); }
+try { loadGuidelineState(); } catch (e) { reportAppError(e && e.message ? e.message : e); }
 
 setupInstallAndUpdateControls();
 setupIslandControls();
