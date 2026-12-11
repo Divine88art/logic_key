@@ -3,13 +3,9 @@ import {
  state, isLife, activeDays, activeTitle, saveMeta,
  loadMeta, loadSchedule, loadLifeData, loadHomework, loadGrades, syncGradeSubjects, on
 } from "./store.js";
-import {
- setupInteractionGuards, setupInstallAndUpdateControls, registerAppServiceWorker
-} from "./pwa.js";
+import { setupInteractionGuards, setupInstallAndUpdateControls, registerAppServiceWorker } from "./pwa.js";
 import { SoundEngine } from "./audio.js";
-import {
- startReminderWatcher, checkHomeworkReminders, updateReminderUI
-} from "./reminders.js";
+import { startReminderWatcher, checkHomeworkReminders, updateReminderUI } from "./reminders.js";
 import { loadEvents, setupEventsControls } from "./events.js";
 import { loadGuidelineState, renderGuideline } from "./guideline.js";
 import { renderIsland, setIslandExpanded, setupIslandControls } from "./island.js";
@@ -18,12 +14,17 @@ import { renderHomework, refreshHomeworkSubjectFilter, setupHomeworkControls } f
 import { renderGrades, renderCoefficients, setupGradesControls } from "./grades.js";
 import { renderLifeHabits, renderLifeStats, setupLifeControls } from "./life.js";
 import { renderRecommendations, computeMentalLoad } from "./recommendations.js";
-import { playSplashScreen } from "./splash.js";
-import { ensureLegalConsent, setupLegalControls } from "./legal.js";
-import { maybeShowMajorKeynote, openKeynote, setupKeynoteControls } from "./keynote.js";
+import { playSplashScreen, forceHideSplash } from "./splash.js";
+import { ensureLegalConsent, needsLegalConsent, setupLegalControls } from "./legal.js";
+import { maybeShowMajorKeynote, needsMajorKeynote, openKeynote, setupKeynoteControls } from "./keynote.js";
 
-window.addEventListener("error", function (ev) { reportAppError(ev && ev.message ? ev.message : "Erreur JavaScript"); });
-window.addEventListener("unhandledrejection", function (ev) { var r = ev && ev.reason; reportAppError(r && r.message ? r.message : r || "Erreur asynchrone"); });
+function handleFatalError(msg) {
+ forceHideSplash();
+ reportAppError(msg);
+}
+
+window.addEventListener("error", function (ev) { handleFatalError(ev && ev.message ? ev.message : "Erreur JavaScript"); });
+window.addEventListener("unhandledrejection", function (ev) { var r = ev && ev.reason; handleFatalError(r && r.message ? r.message : r || "Erreur asynchrone"); });
 
 var toastTimer = null;
 var lastOverloaded = false;
@@ -122,7 +123,6 @@ function applyUniverse(target, initialView) {
  if (isLife()) { renderLifeHabits(); renderLifeStats(); }
 }
 
-/* ---- Abonnements au bus d'événements ---- */
 on("universe:switch", function (target) { applyUniverse(target); });
 on("navigate", function (payload) {
  if (!payload) return;
@@ -143,35 +143,18 @@ on("schedule:changed", function () {
  renderIsland();
  checkOverloadTransition();
 });
-on("events:changed", function () {
- renderSchedule();
- refreshRecommendationsAndGuideline();
- renderIsland();
- checkOverloadTransition();
-});
+on("events:changed", function () { renderSchedule(); refreshRecommendationsAndGuideline(); renderIsland(); checkOverloadTransition(); });
 on("homework:changed", function () {
- renderHomework();
- renderSchedule();
- refreshRecommendationsAndGuideline();
- renderIsland();
- checkOverloadTransition();
+ renderHomework(); renderSchedule(); refreshRecommendationsAndGuideline(); renderIsland(); checkOverloadTransition();
  checkHomeworkReminders(state.homework, reminderCallbacks);
 });
 on("grades:changed", function () { renderGrades(); refreshRecommendationsAndGuideline(); renderIsland(); });
-on("life:changed", function () {
- renderLifeHabits();
- renderLifeStats();
- renderSchedule();
- refreshRecommendationsAndGuideline();
- renderIsland();
- checkOverloadTransition();
-});
+on("life:changed", function () { renderLifeHabits(); renderLifeStats(); renderSchedule(); refreshRecommendationsAndGuideline(); renderIsland(); checkOverloadTransition(); });
 on("life:schedulePreset", function (p) { if (p) openSlotModal(-1, p.day, p.hour, p.catId); });
 on("tick", function () { renderIsland(); });
 on("keynote:open", function () { openKeynote(); });
 on("reminder:alert", showAppToast);
 
-/* ---- Branchements sonores globaux ---- */
 function setupAudioInteractions() {
  document.addEventListener("click", function (e) {
   var btn = e.target.closest(".appnav button, #tabs button, .tools button:not(#snd), .hwfilters button, .hwadd, .grade-btn, .pwa-btn, .link-btn, [data-legal-tab]");
@@ -192,15 +175,14 @@ function setupAudioInteractions() {
  }, true);
 }
 
-/* ---- Initialisation ---- */
 setupInteractionGuards();
-try { loadMeta(); } catch (e) { reportAppError(e && e.message ? e.message : e); }
-try { loadSchedule(); } catch (e) { reportAppError(e && e.message ? e.message : e); }
-try { loadLifeData(); } catch (e) { reportAppError(e && e.message ? e.message : e); }
-try { loadHomework(); } catch (e) { reportAppError(e && e.message ? e.message : e); }
-try { loadGrades(); } catch (e) { reportAppError(e && e.message ? e.message : e); }
-try { loadEvents(); } catch (e) { reportAppError(e && e.message ? e.message : e); }
-try { loadGuidelineState(); } catch (e) { reportAppError(e && e.message ? e.message : e); }
+try { loadMeta(); } catch (e) { handleFatalError(e && e.message ? e.message : e); }
+try { loadSchedule(); } catch (e) { handleFatalError(e && e.message ? e.message : e); }
+try { loadLifeData(); } catch (e) { handleFatalError(e && e.message ? e.message : e); }
+try { loadHomework(); } catch (e) { handleFatalError(e && e.message ? e.message : e); }
+try { loadGrades(); } catch (e) { handleFatalError(e && e.message ? e.message : e); }
+try { loadEvents(); } catch (e) { handleFatalError(e && e.message ? e.message : e); }
+try { loadGuidelineState(); } catch (e) { handleFatalError(e && e.message ? e.message : e); }
 
 setupInstallAndUpdateControls();
 setupIslandControls();
@@ -221,10 +203,10 @@ $("navLifeSchedule").onclick = function () { showAppView("schedule"); };
 $("navLifeHabits").onclick = function () { showAppView("lifeHabits"); };
 $("navLifeStats").onclick = function () { showAppView("lifeStats"); };
 
-try { refreshHomeworkSubjectFilter(); } catch (e) { reportAppError(e && e.message ? e.message : e); }
-try { applyUniverse(state.meta.universe); } catch (e) { reportAppError(e && e.message ? e.message : e); }
-try { renderHomework(); } catch (e) { reportAppError(e && e.message ? e.message : e); }
-try { setDisplayMode(mobileQuery); } catch (e) { reportAppError(e && e.message ? e.message : e); }
+try { refreshHomeworkSubjectFilter(); } catch (e) { handleFatalError(e && e.message ? e.message : e); }
+try { applyUniverse(state.meta.universe); } catch (e) { handleFatalError(e && e.message ? e.message : e); }
+try { renderHomework(); } catch (e) { handleFatalError(e && e.message ? e.message : e); }
+try { setDisplayMode(mobileQuery); } catch (e) { handleFatalError(e && e.message ? e.message : e); }
 lastOverloaded = computeMentalLoad().isOverloaded;
 
 setInterval(function () { try { tick(); } catch (e) { reportAppError(e && e.message ? e.message : e); } }, 30000);
@@ -238,7 +220,8 @@ window.addEventListener("online", function () {
  });
 });
 
-playSplashScreen()
+var willShowOverlay = needsLegalConsent() || needsMajorKeynote();
+playSplashScreen({ canMorphToIsland: !willShowOverlay })
  .then(function () { return ensureLegalConsent(); })
  .then(function () { return maybeShowMajorKeynote(); })
- .catch(function (e) { reportAppError(e && e.message ? e.message : e); });
+ .catch(function (e) { handleFatalError(e && e.message ? e.message : e); });

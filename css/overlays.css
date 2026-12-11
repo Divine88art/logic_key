@@ -1,58 +1,220 @@
-/* ---- Splash Screen Bumball Studios Craft (5,5 s) ---- */
+/* ---- Allègement GPU pendant le splash ---- */
+body.splashing .bg i {
+ animation-play-state: paused !important;
+ opacity: 0 !important;
+}
+
+/* ---- Splash Screen contextuel MY EDT + Morphing View Transitions ---- */
 .splash {
  position: fixed;
  inset: 0;
  z-index: 10000;
- background: radial-gradient(circle at 50% 40%, #ffffff, #eef3fb);
- color: #0b2545;
+ background: var(--bg);
+ color: var(--tx);
  display: grid;
  place-items: center;
  padding: 24px;
  opacity: 1;
- transition: opacity .55s ease, visibility .55s ease;
-}
-:root[data-theme="dark"] .splash {
- background: radial-gradient(circle at 50% 40%, #101726, #070b13);
- color: #eef2ff;
-}
-@media (prefers-color-scheme: dark) {
- :root:not([data-theme="light"]) .splash {
-  background: radial-gradient(circle at 50% 40%, #101726, #070b13);
-  color: #eef2ff;
- }
+ transition: opacity .36s ease, visibility .36s ease;
+ cursor: pointer;
+ user-select: none;
+ -webkit-user-select: none;
 }
 .splash[hidden] { display: none; }
 .splash.out { opacity: 0; visibility: hidden; pointer-events: none; }
 
-.splash-inner {
- text-align: center;
- max-width: 380px;
- width: 100%;
- animation: splashIn .9s cubic-bezier(.16, 1, .3, 1) forwards;
-}
-.splash-logo { width: min(290px, 78vw); height: auto; display: block; margin: 0 auto 14px; }
-.splash-sub { margin: 0 0 18px; font-size: .85rem; letter-spacing: .1em; text-transform: uppercase; opacity: .72; font-weight: 700; }
-.splash-bar { width: min(220px, 70%); height: 4px; margin: 0 auto; border-radius: 99px; background: #0066e522; overflow: hidden; }
-.splash-bar i { display: block; height: 100%; width: 0; border-radius: 99px; background: linear-gradient(90deg, #0066E5, #1AA6B7, #F5B301); transition: width 5.1s linear; }
-.splash.run .splash-bar i { width: 100%; }
-
 .splash-skip {
  position: fixed;
- right: 16px;
- bottom: max(18px, env(safe-area-inset-bottom, 18px));
- border: 1px solid #0066e533;
- background: #ffffffcc;
- color: #0b2545;
+ top: max(16px, env(safe-area-inset-top, 16px));
+ right: max(16px, env(safe-area-inset-right, 16px));
+ border: 1px solid var(--line);
+ background: var(--card);
+ color: var(--tx);
  border-radius: 999px;
  padding: 8px 14px;
  font-size: .8rem;
  font-weight: 700;
  cursor: pointer;
- backdrop-filter: blur(8px);
+ box-shadow: 0 4px 14px #0001;
 }
-:root[data-theme="dark"] .splash-skip { background: #1e293bcc; color: #f8fafc; border-color: #ffffff22; }
-@keyframes splashIn { from { opacity: 0; transform: translateY(16px) scale(.94); } to { opacity: 1; transform: none; } }
 
+.splash-center {
+ width: min(420px, 100%);
+ display: flex;
+ justify-content: center;
+}
+
+.splash-pill {
+ width: 100%;
+ background: #141824;
+ color: #f8fafc;
+ border: 1px solid #ffffff24;
+ border-radius: 28px;
+ padding: 20px 20px 16px;
+ box-shadow: 0 18px 46px #0004, 0 0 0 1px var(--ac-soft);
+ transform: translate3d(0, 14px, 0) scale(.95);
+ opacity: 0;
+ transition: transform .55s cubic-bezier(.16, 1, .3, 1), opacity .45s ease;
+}
+:root[data-universe="life"] .splash-pill {
+ background: #0e1d1c;
+ border-color: #10B98155;
+}
+.splash.run .splash-pill {
+ transform: translate3d(0, 0, 0) scale(1);
+ opacity: 1;
+}
+
+.splash-pill-top {
+ display: flex;
+ align-items: center;
+ gap: 12px;
+ margin-bottom: 14px;
+}
+.splash-uni {
+ width: 42px;
+ height: 42px;
+ border-radius: 50%;
+ background: var(--ac);
+ color: var(--ac-fg);
+ display: grid;
+ place-items: center;
+ font-size: 1.35rem;
+ flex: none;
+}
+.splash-title-col { min-width: 0; text-align: left; }
+.splash-brand-title {
+ display: block;
+ font-size: clamp(1.35rem, 5vw, 1.75rem);
+ font-weight: 900;
+ letter-spacing: .04em;
+ line-height: 1.05;
+}
+.splash-title-sub {
+ display: block;
+ font-size: .82rem;
+ color: #cbd5e1;
+ margin-top: 2px;
+ white-space: nowrap;
+ overflow: hidden;
+ text-overflow: ellipsis;
+}
+
+/* Empreinte architecturale de la semaine (4, 6 ou 7 barres GPU scaleY) */
+.splash-footprint {
+ display: flex;
+ align-items: flex-end;
+ justify-content: center;
+ gap: 8px;
+ height: 34px;
+ margin: 4px 0 12px;
+ padding: 0 6px;
+}
+.sp-col {
+ position: relative;
+ flex: 1;
+ max-width: 26px;
+ height: 100%;
+ display: flex;
+ align-items: flex-end;
+ border-radius: 99px;
+ background: #ffffff10;
+ overflow: hidden;
+}
+.sp-col i {
+ display: block;
+ width: 100%;
+ height: 100%;
+ border-radius: 99px;
+ background: #ffffff44;
+ transform-origin: bottom;
+ transform: scaleY(0);
+ transition: transform .65s cubic-bezier(.22, 1, .36, 1);
+ transition-delay: var(--d, 0ms);
+}
+.sp-col.is-today i { background: var(--ac); }
+.splash.run .sp-col i { transform: scaleY(var(--sy, .25)); }
+
+.sp-now {
+ position: absolute;
+ left: -2px;
+ right: -2px;
+ height: 2px;
+ background: #ef4444;
+ box-shadow: 0 0 6px #ef4444;
+ pointer-events: none;
+}
+
+.splash-context {
+ margin: 0 0 14px;
+ font-size: .84rem;
+ color: #e2e8f0;
+ text-align: left;
+ line-height: 1.35;
+}
+
+/* Barre de progression GPU via scaleX (zéro reflow) */
+.splash-bar {
+ width: 100%;
+ height: 3px;
+ border-radius: 99px;
+ background: #ffffff1a;
+ overflow: hidden;
+}
+.splash-bar i {
+ display: block;
+ height: 100%;
+ width: 100%;
+ border-radius: 99px;
+ background: linear-gradient(90deg, var(--ac), #06B6D4);
+ transform-origin: left center;
+ transform: scaleX(0);
+ transition: transform 2.55s linear;
+}
+.splash.run .splash-bar i { transform: scaleX(1); }
+
+/* Signature discrète by Bumball Studios Craft en bas à droite */
+.splash-brand {
+ position: fixed;
+ right: max(16px, env(safe-area-inset-right, 16px));
+ bottom: max(16px, env(safe-area-inset-bottom, 16px));
+ display: flex;
+ align-items: center;
+ gap: 9px;
+ color: #0066E5;
+ opacity: .9;
+}
+:root[data-theme="dark"] .splash-brand { color: #5aa3ff; }
+.splash-brand-text { text-align: right; line-height: 1.15; }
+.splash-brand-text small { display: block; font-size: .68rem; color: var(--mu); text-transform: lowercase; }
+.splash-brand-text strong { display: block; font-size: .78rem; font-weight: 800; letter-spacing: .02em; }
+
+.splash-bsc-mark { width: 32px; height: 32px; flex: none; }
+.splash-bsc-path {
+ fill: none;
+ stroke: currentColor;
+ stroke-width: 7.5;
+ stroke-linecap: round;
+ stroke-linejoin: round;
+ stroke-dasharray: 100;
+ stroke-dashoffset: 100;
+ transition: stroke-dashoffset 1.25s cubic-bezier(.22, 1, .3, 1);
+}
+.splash-bsc-path.d2 { transition-delay: .22s; }
+.splash.run .splash-bsc-path { stroke-dashoffset: 0; }
+
+/* Morphing natif View Transitions API vers #island */
+::view-transition-group(edt-island-morph) {
+ animation-duration: .42s;
+ animation-timing-function: cubic-bezier(.22, 1, .36, 1);
+}
+::view-transition-old(edt-island-morph),
+::view-transition-new(edt-island-morph) {
+ height: 100%;
+ width: 100%;
+}
+
+@keyframes splashIn { from { opacity: 0; transform: translate3d(0, 12px, 0) scale(.96); } to { opacity: 1; transform: none; } }
 /* ---- Mentions, notices & consentement légal ---- */
 .app-footer {
  max-width: 1150px;
@@ -257,9 +419,15 @@ dialog.legal-dialog { width: min(640px, 94vw); max-height: 88vh; }
  .kn-bento, .kn-bento-lg { grid-template-columns: 1fr; max-width: 460px; margin-inline: auto; }
  .kn-card { min-height: 0; padding: 16px; text-align: left; }
 }
+
 @media (prefers-reduced-motion: reduce) {
- .splash, .splash-inner, .splash-bar i, .keynote::before, .kn-scene, .kn-card, .kn-live-pill, .kn-live-dot, .kn-cursor, .kn-bars span.active i { animation: none !important; transition: none !important; }
+ .splash, .splash-pill, .splash-bar i, .sp-col i, .splash-bsc-path, .keynote::before, .kn-scene, .kn-card, .kn-live-pill, .kn-live-dot, .kn-cursor, .kn-bars span.active i { animation: none !important; transition: none !important; }
+ .splash-pill { opacity: 1; transform: none; }
+ .sp-col i { transform: scaleY(var(--sy, .25)); }
+ .splash-bar i { transform: scaleX(1); }
+ .splash-bsc-path { stroke-dashoffset: 0; }
 }
+
 @media print {
  .splash, .keynote, .app-footer, .notice-inline, .pedagogy-note, .app-toast { display: none !important; }
 }

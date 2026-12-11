@@ -195,6 +195,12 @@ export function openKeynote() {
  });
 }
 
+export function needsMajorKeynote() {
+ var seen = null;
+ try { seen = localStorage.getItem(MAJOR_VERSION_KEY); } catch (e) {}
+ return seen !== APP_MAJOR_VERSION;
+}
+
 export function maybeShowMajorKeynote() {
  var seen = null;
  try { seen = localStorage.getItem(MAJOR_VERSION_KEY); } catch (e) {}

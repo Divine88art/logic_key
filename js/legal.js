@@ -113,6 +113,11 @@ export function requireCommunityRules(onAccepted) {
  }
 }
 
+export function needsLegalConsent() {
+ var c = readConsent();
+ return !(c && c.accepted === true && c.version === LEGAL_VERSION);
+}
+
 export function ensureLegalConsent() {
  return new Promise(function (resolve) {
   var c = readConsent();
