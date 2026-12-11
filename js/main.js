@@ -17,6 +17,7 @@ import { renderRecommendations, computeMentalLoad } from "./recommendations.js";
 import { playSplashScreen, forceHideSplash } from "./splash.js";
 import { ensureLegalConsent, needsLegalConsent, setupLegalControls } from "./legal.js";
 import { maybeShowMajorKeynote, needsMajorKeynote, openKeynote, setupKeynoteControls } from "./keynote.js";
+import { setupDrawerControls, syncDrawerBadges } from "./drawer.js";
 
 function handleFatalError(msg) {
  forceHideSplash();
@@ -154,10 +155,11 @@ on("life:schedulePreset", function (p) { if (p) openSlotModal(-1, p.day, p.hour,
 on("tick", function () { renderIsland(); });
 on("keynote:open", function () { openKeynote(); });
 on("reminder:alert", showAppToast);
+on("pwa:changed", syncDrawerBadges);
 
 function setupAudioInteractions() {
  document.addEventListener("click", function (e) {
-  var btn = e.target.closest(".appnav button, #tabs button, .tools button:not(#snd), .hwfilters button, .hwadd, .grade-btn, .pwa-btn, .link-btn, [data-legal-tab]");
+  var btn = e.target.closest(".appnav button, #tabs button, .hwfilters button, .hwadd, .grade-btn, .pwa-btn, .link-btn, [data-legal-tab], .drw-item:not([data-proxy-btn])");
   if (btn) SoundEngine.click();
  });
  document.addEventListener("change", function (e) {
@@ -185,6 +187,8 @@ try { loadEvents(); } catch (e) { handleFatalError(e && e.message ? e.message : 
 try { loadGuidelineState(); } catch (e) { handleFatalError(e && e.message ? e.message : e); }
 
 setupInstallAndUpdateControls();
+setupDrawerControls();
+syncDrawerBadges();
 setupIslandControls();
 setupScheduleControls();
 setupEventsControls();

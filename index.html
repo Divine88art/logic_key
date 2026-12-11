@@ -12,43 +12,41 @@
  <link rel="stylesheet" href="style.css">
  <link rel="stylesheet" href="css/overlays.css">
  <link rel="stylesheet" href="css/events.css">
+ <link rel="stylesheet" href="css/drawer.css">
 </head>
-<body>
+<body class="splashing">
  <div class="bg"><i></i><i></i><i></i></div>
 
- <body class="splashing">
-  <div class="bg"><i></i><i></i><i></i></div>
- 
-  <!-- Splash screen contextuel (2,7 s · morphing vers #island) -->
-  <div id="splashScreen" class="splash" role="status" aria-label="Chargement de My EDT">
-   <button id="splashSkip" type="button" class="splash-skip">Passer ↷</button>
- 
-   <div class="splash-center">
-    <div id="splashPill" class="splash-pill">
-     <div class="splash-pill-top">
-      <span id="splashUniBadge" class="splash-uni">🎓</span>
-      <div class="splash-title-col">
-       <strong class="splash-brand-title">MY EDT</strong>
-       <span id="splashTitleSub" class="splash-title-sub">Terminale F3</span>
-      </div>
+ <!-- Splash screen contextuel (2,7 s · morphing vers #island) -->
+ <div id="splashScreen" class="splash" role="status" aria-label="Chargement de My EDT">
+  <button id="splashSkip" type="button" class="splash-skip">Passer ↷</button>
+
+  <div class="splash-center">
+   <div id="splashPill" class="splash-pill">
+    <div class="splash-pill-top">
+     <span id="splashUniBadge" class="splash-uni">🎓</span>
+     <div class="splash-title-col">
+      <strong class="splash-brand-title">MY EDT</strong>
+      <span id="splashTitleSub" class="splash-title-sub">Terminale F3</span>
      </div>
-     <div id="splashFootprint" class="splash-footprint" aria-hidden="true"></div>
-     <p id="splashContext" class="splash-context">Préparation de ta semaine…</p>
-     <div class="splash-bar"><i></i></div>
     </div>
-   </div>
- 
-   <div class="splash-brand" aria-label="by Bumball Studios Craft">
-    <div class="splash-brand-text">
-     <small>by</small>
-     <strong>Bumball Studios Craft</strong>
-    </div>
-    <svg class="splash-bsc-mark" viewBox="0 0 100 100" aria-hidden="true">
-     <path class="splash-bsc-path" pathLength="100" d="M50 8 A42 42 0 1 0 88 68 C82 78 68 84 55 84 H28 V24 H50 C62 24 68 30 68 39 C68 47 61 52 51 52 H28 M51 52 C63 52 71 58 71 67 C71 77 62 84 49 84"/>
-     <path class="splash-bsc-path d2" pathLength="100" d="M77 35 C71 29 61 30 57 37 C53 43 58 49 69 52 C80 55 85 61 81 69 C77 77 66 78 58 72"/>
-    </svg>
+    <div id="splashFootprint" class="splash-footprint" aria-hidden="true"></div>
+    <p id="splashContext" class="splash-context">Préparation de ta semaine…</p>
+    <div class="splash-bar"><i></i></div>
    </div>
   </div>
+
+  <div class="splash-brand" aria-label="by Bumball Studios Craft">
+   <div class="splash-brand-text">
+    <small>by</small>
+    <strong>Bumball Studios Craft</strong>
+   </div>
+   <svg class="splash-bsc-mark" viewBox="0 0 100 100" aria-hidden="true">
+    <path class="splash-bsc-path" pathLength="100" d="M50 8 A42 42 0 1 0 88 68 C82 78 68 84 55 84 H28 V24 H50 C62 24 68 30 68 39 C68 47 61 52 51 52 H28 M51 52 C63 52 71 58 71 67 C71 77 62 84 49 84"/>
+    <path class="splash-bsc-path d2" pathLength="100" d="M77 35 C71 29 61 30 57 37 C53 43 58 49 69 52 C80 55 85 61 81 69 C77 77 66 78 58 72"/>
+   </svg>
+  </div>
+ </div>
 
  <!-- Overlay Keynote interactive (mises à jour majeures uniquement) -->
  <div id="keynoteOverlay" class="keynote" hidden aria-modal="true" role="dialog" aria-labelledby="knTitle">
@@ -115,20 +113,8 @@
    </div>
   </div>
 
-  <div class="tools">
-     <button id="add" type="button" title="Ajouter un créneau" aria-label="Ajouter un créneau">➕</button>
-     <button id="evBtn" type="button" title="Congés, Devoirs 4j &amp; Interros" aria-label="Périodes et Examens">🗓️</button>
-     <button id="mat" type="button" title="Gérer les matières ou activités" aria-label="Gérer les matières ou activités">🎨</button>
-     <button id="prt" type="button" title="Imprimer" aria-label="Imprimer">🖨️</button>
-     <button id="th" type="button" title="Thème" aria-label="Thème">🌗</button>
-     <button id="snd" type="button" title="Sons de l’interface" aria-label="Sons de l’interface" aria-pressed="true">🔊</button>
-    </div>
+  <button id="drawerToggle" type="button" class="drawer-toggle" aria-controls="elasticDrawer" aria-expanded="false" title="Ouvrir le tiroir d’outils">☰ <span>Outils</span></button>
  </header>
-
- <div id="pwaBar" class="pwa-bar" hidden>
-  <button id="btnInstall" type="button" class="pwa-btn" hidden>📲 Installer EDT</button>
-  <button id="btnUpdate" type="button" class="pwa-btn update" hidden>🔄 Mettre à jour</button>
- </div>
 
  <nav class="appnav" aria-label="Sections de l’application">
   <button id="navSchedule" type="button" data-uni="school" aria-pressed="true">📅 Emploi du temps</button>
@@ -286,16 +272,67 @@
   </section>
  </section>
 
- <footer class="app-footer">
-  <span>Édité par <strong>Bumball Studios Craft</strong> · My EDT</span>
-  <div class="footer-links">
-   <button type="button" class="link-btn" data-legal-tab="cgu">CGU</button>
-   <button type="button" class="link-btn" data-legal-tab="privacy">Confidentialité &amp; Données</button>
-   <button type="button" class="link-btn" data-legal-tab="community">Règles de classe</button>
-   <button type="button" class="link-btn" data-legal-tab="mentions">Mentions légales</button>
-   <button type="button" class="link-btn" id="footerKeynote">🎬 Revoir la Keynote</button>
+ <!-- Poignée latérale & Tiroir élastique -->
+ <button id="drawerEdgeHandle" type="button" class="drawer-edge-handle" aria-label="Tirer ou cliquer pour ouvrir les outils"><i></i></button>
+ <div id="drawerBackdrop" class="drawer-backdrop" hidden></div>
+ <aside id="elasticDrawer" class="elastic-drawer" aria-hidden="true" aria-label="Tiroir des outils et paramètres">
+  <svg class="drawer-wave" viewBox="0 0 40 100" preserveAspectRatio="none" aria-hidden="true">
+   <path id="drawerWavePath" d="M40 0 Q 40 50 40 100 L40 100 L40 0 Z"></path>
+  </svg>
+  <div class="drw-head">
+   <h3>⚙️ Outils &amp; Infos</h3>
+   <button id="drawerClose" type="button" class="drw-close" aria-label="Fermer le tiroir">✕</button>
   </div>
- </footer>
+  <div class="drw-body">
+   <div id="pwaBar" class="drw-group" hidden>
+    <h4>Application PWA</h4>
+    <div class="drw-list">
+     <button id="btnInstall" type="button" class="pwa-btn" hidden>📲 Installer EDT</button>
+     <button id="btnUpdate" type="button" class="pwa-btn update" hidden>🔄 Mettre à jour</button>
+    </div>
+   </div>
+
+   <div class="drw-group">
+    <h4>Planning &amp; Périodes</h4>
+    <div class="drw-list">
+     <button id="add" type="button" class="drw-item"><span>➕</span><span>Ajouter un créneau</span></button>
+     <button id="evBtn" type="button" class="drw-item"><span>🗓️</span><span>Congés, Devoirs 4j &amp; Interros</span></button>
+     <button id="mat" type="button" class="drw-item"><span>🎨</span><span>Gérer matières / activités</span></button>
+     <button id="prt" type="button" class="drw-item"><span>🖨️</span><span>Imprimer l’emploi du temps</span></button>
+    </div>
+   </div>
+
+   <div class="drw-group">
+    <h4>Préférences &amp; Sauvegarde</h4>
+    <div class="drw-list">
+     <button id="th" type="button" class="drw-item"><span>🌗</span><span>Basculer thème Clair / Sombre</span></button>
+     <div class="drw-item drw-toggle-row" data-proxy-btn="snd">
+      <span>Sons de l’interface</span>
+      <button id="snd" type="button" class="drw-pill-btn" aria-pressed="true">🔊</button>
+     </div>
+     <button id="btnExportData" type="button" class="drw-item"><span>📤</span><span>Exporter sauvegarde (.json)</span></button>
+     <button id="btnImportData" type="button" class="drw-item"><span>📥</span><span>Importer sauvegarde (.json)</span></button>
+     <input id="importFileInput" type="file" accept=".json,application/json" hidden>
+    </div>
+   </div>
+
+   <div class="drw-group">
+    <h4>Découvrir &amp; Légal</h4>
+    <div class="drw-list">
+     <button id="footerKeynote" type="button" class="drw-item"><span>🎬</span><span>Revoir la Keynote</span></button>
+    </div>
+    <div class="drw-legal-grid" style="margin-top:8px">
+     <button type="button" data-legal-tab="cgu">CGU</button>
+     <button type="button" data-legal-tab="privacy">Confidentialité &amp; Données</button>
+     <button type="button" data-legal-tab="community">Règles de classe</button>
+     <button type="button" data-legal-tab="pedagogy">Avert. pédagogique</button>
+     <button type="button" data-legal-tab="storage">Notifications &amp; Stockage</button>
+     <button type="button" data-legal-tab="mentions">Mentions légales</button>
+    </div>
+    <p class="drw-credit">Édité par <strong>Bumball Studios Craft</strong> · My EDT</p>
+   </div>
+  </div>
+ </aside>
 
  <!-- Modale d'acceptation légale à la première utilisation -->
  <dialog id="dConsent" class="legal-dialog">
@@ -456,34 +493,34 @@
  </dialog>
 
  <dialog id="dB">
-   <h3 id="bt"></h3>
-   <label for="bs" id="bsLab">Matière</label><select id="bs"></select>
-   <div id="bCustomWrap" hidden>
-    <div class="two">
-     <div style="flex:0 0 82px">
-      <label for="bCustomIcon">Emoji</label>
-      <input id="bCustomIcon" maxlength="4" value="🌿">
-     </div>
-     <div>
-      <label for="bCustomName">Nom de l’activité libre</label>
-      <input id="bCustomName" maxlength="60" placeholder="Ex. : Foot, Révision, Cinéma…">
-     </div>
-    </div>
-    <label for="bCustomColor">Couleur</label>
-    <input id="bCustomColor" type="color" value="#10B981" style="height:42px;padding:3px">
-   </div>
-   <label for="bd">Jour</label><select id="bd"></select>
+  <h3 id="bt"></h3>
+  <label for="bs" id="bsLab">Matière</label><select id="bs"></select>
+  <div id="bCustomWrap" hidden>
    <div class="two">
-    <div><label for="b1">Début</label><input type="time" id="b1" step="300"></div>
-    <div><label for="b2">Fin</label><input type="time" id="b2" step="300"></div>
+    <div style="flex:0 0 82px">
+     <label for="bCustomIcon">Emoji</label>
+     <input id="bCustomIcon" maxlength="4" value="🌿">
+    </div>
+    <div>
+     <label for="bCustomName">Nom de l’activité libre</label>
+     <input id="bCustomName" maxlength="60" placeholder="Ex. : Foot, Révision, Cinéma…">
+    </div>
    </div>
-   <p class="er" id="be"></p>
-   <div class="btns">
-    <button id="bsv" type="button">Enregistrer</button>
-    <button id="bdl" type="button" class="dg">Supprimer</button>
-    <button id="bcx" type="button" class="gh">Annuler</button>
-   </div>
-  </dialog>
+   <label for="bCustomColor">Couleur</label>
+   <input id="bCustomColor" type="color" value="#10B981" style="height:42px;padding:3px">
+  </div>
+  <label for="bd">Jour</label><select id="bd"></select>
+  <div class="two">
+   <div><label for="b1">Début</label><input type="time" id="b1" step="300"></div>
+   <div><label for="b2">Fin</label><input type="time" id="b2" step="300"></div>
+  </div>
+  <p class="er" id="be"></p>
+  <div class="btns">
+   <button id="bsv" type="button">Enregistrer</button>
+   <button id="bdl" type="button" class="dg">Supprimer</button>
+   <button id="bcx" type="button" class="gh">Annuler</button>
+  </div>
+ </dialog>
 
  <dialog id="dM">
   <h3 id="mt">🎨 Mes matières</h3>
@@ -493,56 +530,56 @@
   <div class="btns"><button id="mok" type="button">Terminé</button><button id="mrs" type="button" class="dg">Réinitialiser</button></div>
  </dialog>
 
-	<dialog id="dEvents" class="legal-dialog">
-		<h3>🗓️ Périodes datées &amp; Examens</h3>
-		  <p class="sub">Congés, semaines de devoirs (Lundi → Jeudi) et interrogations pressenties.</p>
-		  <form id="evForm">
-		   <label for="evType">Type d’événement</label>
-		   <select id="evType">
-		    <option value="holiday">🏖️ Congés / Jour férié</option>
-		    <option value="exam_week">📝 Semaine de Devoirs sur Table (4j)</option>
-		    <option value="quiz_alert">⚡ Interrogation pressentie</option>
-		   </select>
-		
-		   <div id="evHolidayFields">
-		    <label for="evHolLabel">Libellé</label>
-		    <input id="evHolLabel" maxlength="60" placeholder="Ex. : Congés de Noël, Jour férié…">
-		    <div class="two">
-		     <div><label for="evHolStart">Début</label><input id="evHolStart" type="date"></div>
-		     <div><label for="evHolEnd">Fin</label><input id="evHolEnd" type="date"></div>
-		    </div>
-		   </div>
-		
-		   <div id="evExamFields" hidden>
-		    <label for="evExamLabel">Libellé de la session</label>
-		    <input id="evExamLabel" maxlength="60" placeholder="Ex. : Devoirs sur table · 1er Semestre">
-		    <label for="evExamStart">Semaine concernée (calée sur Lundi → Jeudi)</label>
-		    <input id="evExamStart" type="date">
-		    <p id="evExamRangeHint" class="ev-muted"></p>
-		    <div id="evExamDays" class="ev-exam-days"></div>
-		   </div>
-		
-		   <div id="evQuizFields" hidden>
-		    <label for="evQuizSub">Matière concernée</label>
-		    <select id="evQuizSub"></select>
-		    <div class="two">
-		     <div><label for="evQuizDate">Date estimée</label><input id="evQuizDate" type="date"></div>
-		     <div><label for="evQuizChapter">Chapitre (facultatif)</label><input id="evQuizChapter" maxlength="80" placeholder="Ex. : Courant alternatif"></div>
-		    </div>
-		   </div>
-		
-		   <p id="evError" class="er" role="alert"></p>
-		   <div class="btns">
-		    <button type="submit" id="evSubmitBtn">Ajouter l’événement</button>
-		    <button type="button" id="evCancelEdit" class="gh" hidden>Nouveau</button>
-		    <button type="button" id="evClose" class="gh">Fermer</button>
-		   </div>
-		  </form>
-		  <h4 style="margin:14px 0 6px;font-size:.9rem">Événements enregistrés</h4>
-		  <div id="evList" class="grade-list"></div>
-		 </dialog>
+ <dialog id="dEvents" class="legal-dialog">
+  <h3>🗓️ Périodes datées &amp; Examens</h3>
+  <p class="sub">Congés, semaines de devoirs (Lundi → Jeudi) et interrogations pressenties.</p>
+  <form id="evForm">
+   <label for="evType">Type d’événement</label>
+   <select id="evType">
+    <option value="holiday">🏖️ Congés / Jour férié</option>
+    <option value="exam_week">📝 Semaine de Devoirs sur Table (4j)</option>
+    <option value="quiz_alert">⚡ Interrogation pressentie</option>
+   </select>
 
-<div id="appToast" class="app-toast" hidden role="status" aria-live="polite"></div>
+   <div id="evHolidayFields">
+    <label for="evHolLabel">Libellé</label>
+    <input id="evHolLabel" maxlength="60" placeholder="Ex. : Congés de Noël, Jour férié…">
+    <div class="two">
+     <div><label for="evHolStart">Début</label><input id="evHolStart" type="date"></div>
+     <div><label for="evHolEnd">Fin</label><input id="evHolEnd" type="date"></div>
+    </div>
+   </div>
+
+   <div id="evExamFields" hidden>
+    <label for="evExamLabel">Libellé de la session</label>
+    <input id="evExamLabel" maxlength="60" placeholder="Ex. : Devoirs sur table · 1er Semestre">
+    <label for="evExamStart">Semaine concernée (calée sur Lundi → Jeudi)</label>
+    <input id="evExamStart" type="date">
+    <p id="evExamRangeHint" class="ev-muted"></p>
+    <div id="evExamDays" class="ev-exam-days"></div>
+   </div>
+
+   <div id="evQuizFields" hidden>
+    <label for="evQuizSub">Matière concernée</label>
+    <select id="evQuizSub"></select>
+    <div class="two">
+     <div><label for="evQuizDate">Date estimée</label><input id="evQuizDate" type="date"></div>
+     <div><label for="evQuizChapter">Chapitre (facultatif)</label><input id="evQuizChapter" maxlength="80" placeholder="Ex. : Courant alternatif"></div>
+    </div>
+   </div>
+
+   <p id="evError" class="er" role="alert"></p>
+   <div class="btns">
+    <button type="submit" id="evSubmitBtn">Ajouter l’événement</button>
+    <button type="button" id="evCancelEdit" class="gh" hidden>Nouveau</button>
+    <button type="button" id="evClose" class="gh">Fermer</button>
+   </div>
+  </form>
+  <h4 style="margin:14px 0 6px;font-size:.9rem">Événements enregistrés</h4>
+  <div id="evList" class="grade-list"></div>
+ </dialog>
+
+ <div id="appToast" class="app-toast" hidden role="status" aria-live="polite"></div>
 
  <script type="module" src="js/main.js"></script>
 </body>

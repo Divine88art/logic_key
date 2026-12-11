@@ -5,16 +5,14 @@ import { setReminderSwStatus, enableHomeworkReminders, testHomeworkReminder } fr
 
 var deferredInstallPrompt = null, waitingWorker = null, isSwReloading = false, swRegistration = null;
 
-/* ---- Protection contre la sélection involontaire au double-clic ---- */
 export function setupInteractionGuards() {
  document.addEventListener("mousedown", function (e) {
-  if (e.detail >= 2 && e.target && e.target.closest && e.target.closest(".appnav button, .hero, .b, .ic, .tools button, #tabs button, .pwa-btn, .hwfilters button, .hwacts button, .hwadd, .grade-btn, .grade-row button, .life-done-btn, .life-preset-actions button, .island, .island-mini-btn")) {
+  if (e.detail >= 2 && e.target && e.target.closest && e.target.closest(".appnav button, .hero, .b, .ic, #tabs button, .pwa-btn, .hwfilters button, .hwacts button, .hwadd, .grade-btn, .grade-row button, .life-done-btn, .life-preset-actions button, .island, .island-mini-btn, .drawer-toggle, .drawer-edge-handle, .drw-item")) {
    e.preventDefault();
   }
  });
 }
 
-/* ---- Installation & Mise à jour contrôlée du Service Worker ---- */
 function isStandalonePWA() {
  return window.matchMedia("(display-mode: standalone)").matches || window.navigator.standalone === true;
 }
@@ -24,6 +22,7 @@ export function syncPwaBarVisibility() {
  if (!installBtn || !updateBtn || !bar) return;
  installBtn.hidden = isStandalonePWA();
  bar.hidden = installBtn.hidden && updateBtn.hidden;
+ emit("pwa:changed");
 }
 
 function showUpdateButton(worker) {
