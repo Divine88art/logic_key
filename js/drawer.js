@@ -1,5 +1,4 @@
 import { $, dateKey } from "./utils.js";
-import { emit } from "./store.js";
 import { SoundEngine } from "./audio.js";
 
 var BACKUP_KEYS = [
@@ -31,10 +30,9 @@ function rubberBand(overPx) {
 function setWaveCurve(bendPx, yPct) {
  var path = $("drawerWavePath");
  if (!path) return;
- var b = Math.max(0, Math.min(34, bendPx));
+ var b = Math.max(0, Math.min(36, bendPx));
  var y = Math.max(10, Math.min(90, yPct));
- var cx = 40 - b;
- path.setAttribute("d", "M40 0 Q " + cx.toFixed(1) + " " + y.toFixed(1) + " 40 100 L40 100 L40 0 Z");
+ path.setAttribute("d", "M0 0 Q " + b.toFixed(1) + " " + y.toFixed(1) + " 0 100 Z");
 }
 
 function applyDragVisual(tx, progress, bendPx, yPct) {
@@ -74,7 +72,7 @@ export function syncDrawerBadges() {
  var hasUpd = !!(upd && !upd.hidden);
  if (toggle) toggle.classList.toggle("has-badge", hasUpd);
  if (handle) handle.classList.toggle("has-badge", hasUpd);
- var slot = $("drawerPwaSlot"), inst = $("btnInstall");
+ var slot = $("pwaBar"), inst = $("btnInstall");
  if (slot && inst && upd) slot.hidden = inst.hidden && upd.hidden;
 }
 
@@ -139,7 +137,6 @@ export function setupDrawerControls() {
   if (e.key === "Escape" && isOpen) setDrawerOpen(false);
  });
 
- /* Délégation pour les lignes proxy (ex. #snd) et fermeture auto après action */
  drawer.addEventListener("click", function (e) {
   var proxy = e.target.closest("[data-proxy-btn]");
   if (proxy && !e.target.closest("button")) {
@@ -151,7 +148,6 @@ export function setupDrawerControls() {
   if (closes) setDrawerOpen(false, true);
  });
 
- /* Export / Import JSON */
  var expBtn = $("btnExportData"), impBtn = $("btnImportData"), impFile = $("importFileInput");
  if (expBtn) expBtn.onclick = function () { exportBackup(); };
  if (impBtn && impFile) {
@@ -163,12 +159,13 @@ export function setupDrawerControls() {
   };
  }
 
- /* Geste Elastic UI (tirage depuis le bord droit ou glissement du tiroir ouvert) */
+ /* Geste Elastic UI depuis le bord GAUCHE (aucun conflit avec la scrollbar à droite) */
  document.addEventListener("pointerdown", function (e) {
   if (e.button && e.button !== 0) return;
   if (hasBlockingOverlay()) return;
 
-  var fromEdge = !isOpen && (e.target.closest("#drawerEdgeHandle") || (window.innerWidth - e.clientX <= 26));
+  var onHandle = !!e.target.closest("#drawerEdgeHandle");
+  var fromEdge = !isOpen && (onHandle || e.clientX <= 24);
   var fromOpenDrawer = isOpen && (e.target.closest("#elasticDrawer") || e.target === backdrop);
   if (!fromEdge && !fromOpenDrawer) return;
   if (fromOpenDrawer && e.target.closest("input, select, textarea")) return;
@@ -183,7 +180,7 @@ export function setupDrawerControls() {
    lastT: performance.now(),
    vx: 0,
    width: width,
-   active: !!e.target.closest("#drawerEdgeHandle")
+   active: onHandle
   };
  }, { passive: true });
 
@@ -195,7 +192,7 @@ export function setupDrawerControls() {
   if (!drag.active) {
    if (Math.abs(dy) > 14 && Math.abs(dy) > Math.abs(dx)) { drag = null; return; }
    if (Math.abs(dx) < 8) return;
-   if (drag.mode === "opening" && dx > 0) { drag = null; return; }
+   if (drag.mode === "opening" && dx < 0) { drag = null; return; }
    drag.active = true;
    drawer.classList.remove("is-spring");
    drawer.classList.add("is-dragging");
@@ -212,24 +209,24 @@ export function setupDrawerControls() {
   var W = drag.width;
 
   if (drag.mode === "opening") {
-   var pull = Math.max(0, -dx);
+   var pull = Math.max(0, dx);
    if (pull <= W) {
-    var tx = W - pull;
+    var tx = -(W - pull);
     var prog = pull / W;
-    var bend = Math.sin(prog * Math.PI) * 20;
+    var bend = Math.sin(prog * Math.PI) * 22;
     applyDragVisual(tx, prog, bend, yPct);
    } else {
     var over = rubberBand(pull - W);
-    applyDragVisual(-over * 0.45, 1, 14 + over * 0.45, yPct);
+    applyDragVisual(over * 0.45, 1, 14 + over * 0.45, yPct);
    }
   } else {
-   if (dx >= 0) {
-    var closeShift = Math.min(W, dx);
+   if (dx <= 0) {
+    var closeShift = Math.min(W, -dx);
     var rem = 1 - closeShift / W;
-    applyDragVisual(closeShift, rem, Math.sin(rem * Math.PI) * 14, yPct);
+    applyDragVisual(-closeShift, rem, Math.sin(rem * Math.PI) * 14, yPct);
    } else {
-    var overOpen = rubberBand(-dx);
-    applyDragVisual(-overOpen * 0.35, 1, 10 + overOpen * 0.4, yPct);
+    var overOpen = rubberBand(dx);
+    applyDragVisual(overOpen * 0.35, 1, 10 + overOpen * 0.4, yPct);
    }
   }
  }, { passive: true });
@@ -245,9 +242,9 @@ export function setupDrawerControls() {
   var shouldOpen = isOpen;
 
   if (d.mode === "opening") {
-   shouldOpen = d.vx < -0.32 || (-dx) > W * 0.36;
+   shouldOpen = d.vx > 0.32 || dx > W * 0.36;
   } else {
-   shouldOpen = !(d.vx > 0.32 || dx > W * 0.34);
+   shouldOpen = !(d.vx < -0.32 || (-dx) > W * 0.34);
   }
   setDrawerOpen(shouldOpen);
  }

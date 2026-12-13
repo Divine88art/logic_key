@@ -1,7 +1,10 @@
-/* ---- Épuration du haut : bouton unique Tiroir & Hero compact ---- */
+/* Garantit qu'aucun bloc [hidden] ne soit affiché par un display:flex/grid */
+[hidden] { display: none !important; }
+
+/* ---- Épuration du haut : bouton unique Tiroir à gauche & Hero compact ---- */
 .drawer-toggle {
  position: absolute;
- right: 0;
+ left: 0;
  top: 8px;
  border: 1px solid var(--line);
  background: var(--card);
@@ -43,30 +46,30 @@
 .hero p { font-size: .82rem !important; }
 .pb { height: 5px !important; margin-top: 6px !important; width: min(320px, 100%) !important; }
 
-/* ---- Poignée discrète sur le bord droit ---- */
+/* ---- Poignée discrète sur le bord GAUCHE (loin de la scrollbar) ---- */
 .drawer-edge-handle {
  position: fixed;
- right: 0;
+ left: 0;
  top: 50%;
  transform: translateY(-50%);
  z-index: 900;
  border: 1px solid var(--line);
- border-right: 0;
+ border-left: 0;
  background: var(--card);
  color: var(--mu);
- border-radius: 12px 0 0 12px;
- padding: 14px 4px;
+ border-radius: 0 12px 12px 0;
+ padding: 14px 5px;
  cursor: grab;
- box-shadow: -3px 2px 12px #0002;
+ box-shadow: 3px 2px 12px #0002;
  display: flex;
  flex-direction: column;
  align-items: center;
  gap: 6px;
- opacity: .78;
+ opacity: .82;
  touch-action: none;
  transition: opacity .2s ease, transform .2s ease;
 }
-.drawer-edge-handle:hover { opacity: 1; transform: translateY(-50%) translateX(-2px); }
+.drawer-edge-handle:hover { opacity: 1; transform: translateY(-50%) translateX(2px); }
 .drawer-edge-handle i {
  display: block;
  width: 4px;
@@ -85,22 +88,21 @@
  opacity: 0;
  transition: opacity .32s ease;
 }
-.drawer-backdrop[hidden] { display: none; }
 .drawer-backdrop.open { opacity: 1; }
 
-/* ---- Tiroir latéral élastique ---- */
+/* ---- Tiroir latéral élastique (côté GAUCHE) ---- */
 .elastic-drawer {
  position: fixed;
  top: 0;
- right: 0;
+ left: 0;
  bottom: 0;
  width: min(360px, 88vw);
  z-index: 9450;
  background: var(--card);
  color: var(--tx);
- border-left: 1px solid var(--line);
- box-shadow: -18px 0 50px #0005;
- transform: translate3d(102%, 0, 0);
+ border-right: 1px solid var(--line);
+ box-shadow: 18px 0 50px #0005;
+ transform: translate3d(-102%, 0, 0);
  display: flex;
  flex-direction: column;
  padding: max(16px, env(safe-area-inset-top)) 16px max(18px, env(safe-area-inset-bottom));
@@ -117,12 +119,12 @@
  transform: translate3d(0, 0, 0);
 }
 
-/* Membrane SVG élastique sur le bord gauche du tiroir */
+/* Membrane SVG élastique sur le bord droit du tiroir */
 .drawer-wave {
  position: absolute;
  top: 0;
  bottom: 0;
- left: -38px;
+ right: -38px;
  width: 40px;
  height: 100%;
  pointer-events: none;
@@ -196,11 +198,7 @@
  cursor: pointer;
 }
 
-.drw-legal-grid {
- display: flex;
- flex-wrap: wrap;
- gap: 6px;
-}
+.drw-legal-grid { display: flex; flex-wrap: wrap; gap: 6px; }
 .drw-legal-grid button {
  border: 1px solid var(--line);
  background: var(--bg);
@@ -211,12 +209,7 @@
  font-weight: 650;
  cursor: pointer;
 }
-.drw-credit {
- margin: 12px 0 0;
- font-size: .76rem;
- color: var(--mu);
- text-align: center;
-}
+.drw-credit { margin: 12px 0 0; font-size: .76rem; color: var(--mu); text-align: center; }
 
 @media (max-width: 1040px) {
  .drawer-toggle { position: static; }
