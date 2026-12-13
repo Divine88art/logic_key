@@ -1,0 +1,85 @@
+/* Coupe les reflets infinis automatiques pour garder une grille calme au repos */
+.hero::after,
+.b::after {
+ animation: none !important;
+ opacity: 0;
+ transform: translate3d(-130%, 0, 0) skewX(-18deg);
+ background: linear-gradient(105deg, transparent 20%, #ffffff5c 50%, transparent 80%);
+ pointer-events: none;
+}
+
+.b.free::after {
+ display: block !important;
+}
+
+.island::after,
+.appnav button::after,
+.hwcard::after,
+.grade-stat::after {
+ content: "";
+ position: absolute;
+ inset: 0;
+ opacity: 0;
+ pointer-events: none;
+ transform: translate3d(-130%, 0, 0) skewX(-18deg);
+ background: linear-gradient(105deg, transparent 20%, #ffffff42 50%, transparent 80%);
+}
+
+.appnav button,
+.hwcard,
+.grade-stat {
+ position: relative;
+ overflow: hidden;
+}
+
+/* Reflets directionnels déclenchés au passage de l'onde */
+.wave-lit-r::after {
+ animation: waveSweepR .42s cubic-bezier(.22, 1, .36, 1) var(--wd, 0ms) 1 both !important;
+}
+.wave-lit-l::after {
+ animation: waveSweepL .42s cubic-bezier(.22, 1, .36, 1) var(--wd, 0ms) 1 both !important;
+}
+
+@keyframes waveSweepR {
+ 0% { opacity: 0; transform: translate3d(-120%, 0, 0) skewX(-18deg); }
+ 35% { opacity: .95; }
+ 100% { opacity: 0; transform: translate3d(125%, 0, 0) skewX(-18deg); }
+}
+
+@keyframes waveSweepL {
+ 0% { opacity: 0; transform: translate3d(120%, 0, 0) skewX(18deg); }
+ 35% { opacity: .95; }
+ 100% { opacity: 0; transform: translate3d(-125%, 0, 0) skewX(18deg); }
+}
+
+/* Anneau discret au point d'impact (x, y) */
+.ripple-ring {
+ position: fixed;
+ width: 96px;
+ height: 96px;
+ border-radius: 50%;
+ border: 2px solid var(--ac);
+ pointer-events: none;
+ z-index: 9300;
+ opacity: 0;
+ transform: translate3d(-50%, -50%, 0) scale(.15);
+ animation: rippleExpand .46s cubic-bezier(.16, 1, .3, 1) forwards;
+}
+
+@keyframes rippleExpand {
+ 0% { opacity: .38; transform: translate3d(-50%, -50%, 0) scale(.15); }
+ 100% { opacity: 0; transform: translate3d(-50%, -50%, 0) scale(2.8); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+ .ripple-ring,
+ .wave-lit-r::after,
+ .wave-lit-l::after {
+  display: none !important;
+  animation: none !important;
+ }
+}
+
+@media print {
+ .ripple-ring { display: none !important; }
+}

@@ -4,6 +4,7 @@ import {
  loadMeta, loadSchedule, loadLifeData, loadHomework, loadGrades, syncGradeSubjects, on
 } from "./store.js";
 import { setupInteractionGuards, setupInstallAndUpdateControls, registerAppServiceWorker } from "./pwa.js";
+import { setupShockwaveRipple } from "./ripple.js";
 import { SoundEngine } from "./audio.js";
 import { startReminderWatcher, checkHomeworkReminders, updateReminderUI } from "./reminders.js";
 import { loadEvents, setupEventsControls } from "./events.js";
@@ -198,6 +199,7 @@ setupLifeControls();
 setupLegalControls();
 setupKeynoteControls();
 setupAudioInteractions();
+setupShockwaveRipple();
 
 $("navSchedule").onclick = function () { showAppView("schedule"); };
 $("navHomework").onclick = function () { showAppView("homework"); };
