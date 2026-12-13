@@ -38,12 +38,12 @@ function spawnOriginRing(x, y) {
   ring.remove();
  }
  ring.addEventListener("animationend", cleanup, { once: true });
- setTimeout(cleanup, 520);
+ setTimeout(cleanup, 800);
 }
 
 function triggerShockwave(x, y) {
  var now = performance.now();
- if (now - lastWaveTime < 160) return;
+ if (now - lastWaveTime < 260) return;
  lastWaveTime = now;
 
  spawnOriginRing(x, y);
@@ -73,7 +73,7 @@ function triggerShockwave(x, y) {
   var cx = rect.left + rect.width * 0.5;
   var cy = rect.top + rect.height * 0.5;
   var dist = Math.hypot(cx - x, cy - y);
-  var delay = Math.min(380, Math.round(dist * 0.42));
+  var delay = Math.min(520, Math.round(dist * 0.28));
   var cls = cx >= x ? "wave-lit-r" : "wave-lit-l";
   batch.push({ el: el, delay: delay, cls: cls });
  }
@@ -94,7 +94,7 @@ function triggerShockwave(x, y) {
     if (token === waveToken) {
      item.el.classList.remove("wave-lit-r", "wave-lit-l");
     }
-   }, item.delay + 460);
+   }, item.delay + 800);
   });
  });
 }
