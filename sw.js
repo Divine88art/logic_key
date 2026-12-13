@@ -1,4 +1,4 @@
-const CACHE_NAME = "edt-v19";
+const CACHE_NAME = "edt-v20";
 const ASSETS = [
   "./",
   "./index.html",
@@ -6,6 +6,7 @@ const ASSETS = [
   "./css/overlays.css",
   "./css/events.css",
   "./css/drawer.css",
+  "./css/ripple.css",
   "./manifest.webmanifest",
   "./icons/icon-192.png",
   "./icons/icon-512.png",
@@ -16,6 +17,7 @@ const ASSETS = [
   "./js/recommendations.js",
   "./js/pwa.js",
   "./js/drawer.js",
+  "./js/ripple.js",
   "./js/audio.js",
   "./js/reminders.js",
   "./js/island.js",
