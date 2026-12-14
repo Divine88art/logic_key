@@ -1,0 +1,37 @@
+# AGENTS.md — My EDT (Bumball Studios Craft)
+
+## Language & Communication
+- **Response Language:** ALWAYS respond to the user in **French**, even though this file is written in English.
+- **Clarity:** Before editing files, briefly list the targeted files and proposed changes in French.
+
+## Architecture & Core Invariants (DO NOT BREAK)
+- **Project:** My EDT — Offline-first PWA for school (Terminale F3 Electrotechnics) and personal life management (Dual Universe).
+- **Zero-Build / Zero-Dependency:** Pure HTML5, CSS3, and native ES6 JavaScript (`type="module"`). **NEVER** introduce `npm`, `pnpm`, bundlers (Vite/Webpack), TypeScript, or UI frameworks.
+- **Local-First Privacy:** 100% client-side storage (`localStorage` + `IndexedDB`). No external network calls, accounts, or analytics.
+- **File Map:**
+  - Root: `index.html`, `sw.js` (Service Worker), `manifest.webmanifest`, `style.css`.
+  - `css/`: `overlays.css`, `events.css`, `drawer.css`, `ripple.css`, `print.css`.
+  - `js/`: Core (`main.js`, `store.js`, `utils.js`), UI (`island.js`, `schedule.js`, `drawer.js`, `ripple.js`, `pwa.js`), Domain (`homework.js`, `grades.js`, `life.js`, `events.js`, `holiday.js`), UX/Services (`recommendations.js`, `reminders.js`, `notifyPrefs.js`, `audio.js`, `splash.js`, `keynote.js`, `keynote3d.js`, `legal.js`, `guideline.js`, `pdfExport.js`).
+- **Critical Domain Rules:**
+  1. **Service Worker (`sw.js`):** Whenever files are added, renamed, or deleted, update the precache asset list and bump the cache version (`edt-v...`) in `sw.js`.
+  2. **TP / MEL Split:** Keep `TP / MEL` combined on the schedule grid, but ensure `getAcademicSubjects()` (`store.js`) splits them in Homework, Grades, and Recommendations.
+  3. **Grades (`grades.js`):** Formula `(MoyInterros + Devoir 1 + Devoir 2) / 3` weighted by coefficient; keep "pending" state until all 3 components exist.
+  4. **Events (`events.js`):** Skip Sundays when calculating return dates from holidays; switch to `.tl.cols-4` (Mon–Thu) during exam weeks.
+  5. **Storage Keys:** Preserve backward compatibility for `edt-meta-v1`, `edt-data`, `edt-life-data`, `edt-homework-v1`, `edt-homework-photos-v1`, `edt-homework-reminders-sent-v1`, `edt-grades-v1`, `edt-grade-coefficients-v1`, `edt-events-v1`, `edt-seen-major-v1`, `edt-legal-consent-v1`.
+
+## Dev Environment & Memory Safety (Chromebook Crostini)
+- **OOM Prevention:** The host is a memory-constrained Chromebook (Crostini container). **NEVER** run broad recursive searches (`grep -rn` or `find` across whole directories without exclusions), spawn background dev servers, or load all files into context at once. Read only the specific target files needed for the active task.
+- **Runtime Cleanup:** Ensure new UI features clean up event listeners, Web Audio nodes, and 3D/animation contexts on close (e.g., `destroyKeynote()`). Respect `prefers-reduced-motion`.
+
+## Testing & Verification Checklist
+- **Syntax & ES6 Imports:** Always verify explicit `.js` extensions on all relative imports (`import { x } from './module.js'`), mandatory without a bundler. Run `node --check js/<modified-file>.js` if Node is available, or verify syntax manually.
+- **Offline Integrity:** Confirm `sw.js` cache array matches the exact directory structure.
+
+## Multi-Agent Handoff & Evolution Rules
+- **Seamless Continuity:** You share this workspace with other CLI agents (OpenCode / Grok Build). Rely on `git status`, `git diff`, and the **Current State & Changelog** section below to resume work without friction.
+- **Updating `AGENTS.md`:** When completing a feature or major version upgrade:
+  1. **Append/Update** the `Current State & Changelog` section below and refresh the `File Map` if files changed.
+  2. **NEVER delete** the `Architecture & Core Invariants` or `Memory Safety` rules above—only extend them if a major upgrade introduces new permanent invariants.
+
+## Current State & Changelog
+- **Version:** v2.0.2+ (SW cache `edt-v16+`), Modular ES6 PWA with Dual Universe, 3D Keynote (`keynote3d.js`), PDF Export (`pdfExport.js`), and Drawer navigation (`drawer.js`).
