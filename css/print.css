@@ -1,0 +1,323 @@
+/* ---- 1. Créneaux courts (15-30 min) sans écrasement sur la grille ---- */
+.b {
+ min-height: 26px;
+}
+.b.is-short {
+ padding: 3px 7px;
+ align-items: center;
+ gap: 6px;
+}
+.b.is-short .ic {
+ font-size: 1.05rem;
+}
+.b.is-short .t {
+ display: flex;
+ align-items: center;
+ gap: 6px;
+ flex-wrap: nowrap;
+ overflow: hidden;
+ width: 100%;
+}
+.b.is-short .t b {
+ font-size: .78rem;
+ white-space: nowrap;
+ overflow: hidden;
+ text-overflow: ellipsis;
+ flex: 1 1 auto;
+}
+.b.is-short .t > span:not(.life-done-btn) {
+ font-size: .68rem;
+ white-space: nowrap;
+ flex: none;
+}
+.b.is-short .next-subject,
+.b.is-short .subbadge,
+.b.is-short .quiz-badge {
+ display: none;
+}
+.b.is-short .life-done-btn {
+ margin-top: 0;
+ padding: 2px 6px;
+ font-size: .64rem;
+ flex: none;
+}
+
+/* ---- 2. Validation rapide & vœux dans #island ---- */
+.island-quick-done {
+ flex: none;
+ border: 1px solid #ffffff38;
+ background: var(--ac);
+ color: var(--ac-fg);
+ border-radius: 999px;
+ padding: 4px 10px;
+ font-size: .72rem;
+ font-weight: 800;
+ cursor: pointer;
+ white-space: nowrap;
+}
+.island-quick-done.checked {
+ background: #10B981;
+ color: #fff;
+ border-color: #10B981;
+}
+
+/* ---- 3. Rework ergonomie Suivi des notes ---- */
+.grade-quick {
+ background: var(--card);
+ border: 1px solid var(--line);
+ border-radius: 17px;
+ padding: 12px 14px;
+ margin: 0 0 12px;
+ display: grid;
+ grid-template-columns: minmax(140px, 1.4fr) minmax(110px, 1fr) 92px minmax(110px, 1fr) auto;
+ gap: 8px;
+ align-items: center;
+}
+.grade-quick select,
+.grade-quick input {
+ width: 100%;
+ min-width: 0;
+ min-height: 40px;
+ padding: 8px 10px;
+ border-radius: 10px;
+ border: 1px solid var(--line);
+ background: var(--bg);
+ color: var(--tx);
+ font: inherit;
+ font-size: .88rem;
+}
+.grade-quick button {
+ min-height: 40px;
+ padding: 8px 14px;
+ border: 0;
+ border-radius: 10px;
+ background: var(--ac);
+ color: var(--ac-fg);
+ font-weight: 800;
+ cursor: pointer;
+ white-space: nowrap;
+}
+.grade-quick-err {
+ grid-column: 1 / -1;
+ margin: 0;
+ font-size: .8rem;
+ color: #ef4444;
+ min-height: 0;
+}
+
+/* Pastilles "Manquant" & "En attente" allégées pour laisser ressortir les vraies notes */
+.grade-missing-dash {
+ color: var(--mu);
+ opacity: .55;
+ font-weight: 700;
+ font-size: .82rem;
+}
+.grade-wait-muted {
+ display: inline-block;
+ font-size: .75rem;
+ font-weight: 650;
+ color: var(--mu);
+ background: var(--bg);
+ border: 1px solid var(--line);
+ border-radius: 999px;
+ padding: 2px 8px;
+}
+
+/* ---- 4. Préférences notifications ---- */
+.np-group {
+ margin: 12px 0;
+ padding: 10px 12px;
+ border-radius: 14px;
+ background: var(--bg);
+ border: 1px solid var(--line);
+}
+.np-group h4 {
+ margin: 0 0 8px;
+ font-size: .78rem;
+ text-transform: uppercase;
+ letter-spacing: .08em;
+ color: var(--mu);
+}
+.np-list { display: grid; gap: 7px; }
+.np-row {
+ display: flex;
+ align-items: center;
+ justify-content: space-between;
+ gap: 10px;
+ font-size: .88rem;
+ cursor: pointer;
+ margin: 0;
+ color: var(--tx);
+}
+.np-row input {
+ width: 18px;
+ height: 18px;
+ flex: none;
+ accent-color: var(--ac);
+}
+
+/* ---- 5. Modale Export PDF & Planche A4 dédiée ---- */
+dialog.print-dialog {
+ width: min(860px, 95vw);
+ max-height: 92vh;
+}
+.print-controls {
+ display: grid;
+ grid-template-columns: 1fr 160px auto;
+ gap: 8px;
+ align-items: end;
+ margin: 10px 0 12px;
+}
+.print-preview-wrap {
+ max-height: 54vh;
+ overflow: auto;
+ background: #cbd5e1;
+ padding: 14px;
+ border-radius: 14px;
+ border: 1px solid var(--line);
+}
+
+#printSheet { display: none; }
+
+.print-sheet {
+ background: #fff;
+ color: #111827;
+ border-radius: 8px;
+ padding: 14px 16px;
+ box-shadow: 0 6px 24px #0002;
+ width: 100%;
+ margin: 0 auto;
+ font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+}
+.print-sheet.portrait { max-width: 720px; }
+.print-sheet.landscape { max-width: 1040px; }
+
+.ps-head {
+ display: flex;
+ align-items: flex-end;
+ justify-content: space-between;
+ gap: 12px;
+ padding-bottom: 8px;
+ margin-bottom: 10px;
+ border-bottom: 2px solid #111827;
+}
+.ps-head h2 { margin: 0; font-size: 1.25rem; color: #111827; }
+.ps-head p { margin: 2px 0 0; font-size: .8rem; color: #4b5563; }
+.ps-meta { text-align: right; line-height: 1.2; }
+.ps-meta strong { display: block; font-size: 1rem; color: #111827; }
+.ps-meta span { font-size: .7rem; color: #6b7280; }
+
+.ps-grid {
+ display: grid;
+ grid-template-columns: 36px repeat(6, 1fr);
+ border: 1px solid #d1d5db;
+ border-radius: 8px;
+ overflow: hidden;
+}
+.ps-grid.cols-4 { grid-template-columns: 36px repeat(4, 1fr); }
+.ps-grid.cols-6 { grid-template-columns: 36px repeat(6, 1fr); }
+.ps-grid.cols-7 { grid-template-columns: 36px repeat(7, 1fr); }
+
+.ps-dh {
+ text-align: center;
+ font-weight: 800;
+ font-size: .78rem;
+ padding: 6px 4px;
+ background: #f3f4f6;
+ border-bottom: 1px solid #d1d5db;
+ border-left: 1px solid #e5e7eb;
+ color: #111827;
+}
+
+.ps-gut, .ps-col {
+ position: relative;
+ height: calc(var(--ps-rows, 12) * var(--ps-h, 36px));
+}
+.ps-gut { background: #fafafa; }
+.ps-hl {
+ height: var(--ps-h, 36px);
+ font-size: .66rem;
+ color: #6b7280;
+ text-align: right;
+ padding-right: 4px;
+ border-bottom: 1px dotted #e5e7eb;
+}
+.ps-col {
+ border-left: 1px solid #e5e7eb;
+ background-image: linear-gradient(#f3f4f6 1px, transparent 1px);
+ background-size: 100% var(--ps-h, 36px);
+}
+
+.ps-block {
+ position: absolute;
+ left: 2px;
+ right: 2px;
+ border-radius: 6px;
+ padding: 3px 5px;
+ display: flex;
+ align-items: flex-start;
+ gap: 4px;
+ overflow: hidden;
+ border: 1px solid #00000018;
+}
+.ps-block.free {
+ background: #fff !important;
+ color: #4b5563 !important;
+ border: 1.5px dashed #9ca3af;
+}
+.ps-block.compact {
+ align-items: center;
+ padding: 2px 5px;
+}
+.ps-ic { font-size: .9rem; line-height: 1; flex: none; }
+.ps-txt { min-width: 0; line-height: 1.1; }
+.ps-txt strong { display: block; font-size: .7rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ps-txt span { display: block; font-size: .62rem; opacity: .88; }
+.ps-block.compact .ps-txt { display: flex; align-items: center; gap: 5px; width: 100%; }
+.ps-block.compact .ps-txt strong { flex: 1; }
+
+.ps-legend {
+ display: flex;
+ flex-wrap: wrap;
+ gap: 5px;
+ margin-top: 8px;
+}
+.ps-chip {
+ padding: 2px 8px;
+ border-radius: 999px;
+ font-size: .68rem;
+ font-weight: 700;
+}
+
+@media (max-width: 780px) {
+ .grade-quick { grid-template-columns: 1fr 1fr; }
+ .grade-quick button { grid-column: 1 / -1; }
+ .print-controls { grid-template-columns: 1fr; }
+}
+
+@media print {
+ .bg, header, .appnav, #scheduleView, #homeworkView, #gradesView, #recommendView,
+ #lifeHabitsView, #lifeStatsView, dialog, .drawer-edge-handle, .drawer-backdrop,
+ #elasticDrawer, #appToast, #splashScreen, #keynoteOverlay {
+  display: none !important;
+ }
+ body {
+  background: #fff !important;
+  color: #000 !important;
+  padding: 0 !important;
+  margin: 0 !important;
+  min-height: 0 !important;
+  -webkit-print-color-adjust: exact;
+  print-color-adjust: exact;
+ }
+ #printSheet {
+  display: block !important;
+  width: 100% !important;
+ }
+ .print-sheet {
+  box-shadow: none !important;
+  max-width: none !important;
+  padding: 0 !important;
+  border-radius: 0 !important;
+ }
+}

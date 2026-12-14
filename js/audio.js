@@ -411,5 +411,22 @@ export var SoundEngine = {
 
  keynote: function (sceneIdx) {
   this.setKeynoteScene(sceneIdx);
- }
+ },
+
+ playHolidayChime: function () {
+   var notes = [739.99, 880.0, 1108.73, 1318.51];
+   notes.forEach(function (f, i) {
+    playFMNote({
+     freq: f,
+     durationMs: i === notes.length - 1 ? 360 : 220,
+     delayMs: i * 105,
+     modRatio: 2,
+     modIndex: 0.45,
+     filterHz: 2600,
+     gain: 0.06,
+     pan: -0.3 + i * 0.2,
+     wet: 0.6
+    });
+   });
+  }
 };

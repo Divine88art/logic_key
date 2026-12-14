@@ -34,4 +34,5 @@
   2. **NEVER delete** the `Architecture & Core Invariants` or `Memory Safety` rules above—only extend them if a major upgrade introduces new permanent invariants.
 
 ## Current State & Changelog
-- **Version:** v2.0.2+ (SW cache `edt-v16+`), Modular ES6 PWA with Dual Universe, 3D Keynote (`keynote3d.js`), PDF Export (`pdfExport.js`), and Drawer navigation (`drawer.js`).
+- **Version:** v2.2.0 (SW cache `edt-v22`), Modular ES6 PWA with Dual Universe, 3D Keynote (`keynote3d.js`), PDF Export (`pdfExport.js`), Drawer navigation (`drawer.js`), Shockwave Ripple (`ripple.js`), Holiday Edition (`holiday.js`), Notify Prefs (`notifyPrefs.pdfExport.js`).
+- **Fix critique v2.2.0 :** Corrigé le blocage au démarrage (écran splash figé, bouton « Passer » inerte) causé par l'import ES6 manquant dans `js/holiday.js` — les trois fonctions `setupHolidayControls`, `maybeOpenHolidayGreeting`, `syncHolidayEnvironment` sont maintenant exportées et implémentées (thème fêtes 15 déc–4 janv, salutations contextuelles, synchronisation environnement).

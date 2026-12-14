@@ -1,7 +1,8 @@
 import { $, fh, dur, todayNum, dateKey, niceDate } from "./utils.js";
 import {
  state, isLife, activeDays, activeS, activeB, activeTitle,
- saveMeta, getSlotStatus, todayLifeProgress, homeworkIsOverdue, emit
+ saveMeta, getSlotStatus, todayLifeProgress, homeworkIsOverdue,
+ isLifeBlockDone, toggleLifeBlockDone, emit
 } from "./store.js";
 import { getTopPriorityInsight } from "./recommendations.js";
 import { getActiveHoliday, getHolidayResumeInfo, getActiveExamWeek, getUpcomingExamWeek } from "./events.js";
@@ -9,6 +10,7 @@ import { SoundEngine } from "./audio.js";
 
 var isIslandExpanded = false;
 var isSwitchingUniverse = false;
+var quickTargetBlock = null;
 
 export function setIslandExpanded(open, silent) {
  var next = !!open;
@@ -17,6 +19,23 @@ export function setIslandExpanded(open, silent) {
  $("island").setAttribute("aria-expanded", isIslandExpanded ? "true" : "false");
  $("islandExpanded").hidden = !isIslandExpanded;
  if (!silent && changed) SoundEngine.island(isIslandExpanded);
+}
+
+function findQuickLifeBlock(curB, curS, todayStr) {
+ if (!isLife()) return null;
+ var td = todayNum(), n = new Date(), nowMin = n.getHours() * 60 + n.getMinutes();
+ var todayBlocks = curB.filter(function (b) { return b[0] === td && curS[b[1]]; });
+ var ongoing = todayBlocks.find(function (b) {
+  return Math.round(b[2] * 60) <= nowMin && nowMin < Math.round(b[3] * 60);
+ });
+ if (ongoing) return { block: ongoing, isRecentEnd: false };
+
+ var recent = todayBlocks.filter(function (b) {
+  var endM = Math.round(b[3] * 60);
+  return nowMin >= endM && (nowMin - endM) <= 90 && !isLifeBlockDone(todayStr, b);
+ }).sort(function (a, b) { return b[3] - a[3]; })[0];
+
+ return recent ? { block: recent, isRecentEnd: true } : null;
 }
 
 export function renderIsland() {
@@ -31,6 +50,22 @@ export function renderIsland() {
  var examWeek = (!isLife() && !holiday) ? getActiveExamWeek(todayStr) : null;
  var upcomingExam = (!isLife() && !holiday && !examWeek) ? getUpcomingExamWeek(todayStr) : null;
 
+ var quickBtn = $("islandQuickDone");
+ var quickInfo = findQuickLifeBlock(curB, curS, todayStr);
+ quickTargetBlock = quickInfo ? quickInfo.block : null;
+
+ if (quickBtn) {
+  if (quickTargetBlock) {
+   var qDone = isLifeBlockDone(todayStr, quickTargetBlock);
+   quickBtn.hidden = false;
+   quickBtn.classList.toggle("checked", qDone);
+   quickBtn.textContent = qDone ? "✅ Fait" : (quickInfo.isRecentEnd ? "✓ Valider" : "○ Fait");
+   quickBtn.title = (qDone ? "Déjà fait : " : "Marquer comme fait : ") + curS[quickTargetBlock[1]][0];
+  } else {
+   quickBtn.hidden = true;
+  }
+ }
+
  if (holiday) {
   var resInfo = getHolidayResumeInfo(holiday, todayStr);
   var resTxt = resInfo.daysRemaining === 1 ? "Reprise demain" : "Reprise dans " + resInfo.daysRemaining + " jours";
@@ -43,6 +78,12 @@ export function renderIsland() {
   $("islandSlotLabel").textContent = "EXAMENS (4J)";
   $("islandSlotName").textContent = "📝 " + examWeek.label;
   $("islandSlotTime").textContent = "Du " + niceDate(examWeek.startDate) + " au " + niceDate(examWeek.endDate);
+ } else if (quickInfo && quickInfo.isRecentEnd) {
+  var rs = curS[quickInfo.block[1]];
+  $("islandStatus").textContent = "Terminée : " + rs[0] + " · valide en 1 tap";
+  $("islandSlotLabel").textContent = "TRANSITION";
+  $("islandSlotName").textContent = rs[1] + " " + rs[0] + " terminée";
+  $("islandSlotTime").textContent = "Fin à " + fh(quickInfo.block[3]) + " · clique sur Valider";
  } else if (status.empty) {
   $("islandStatus").textContent = isLife() ? "Planning vierge · appui long = Scolaire" : "Aucun créneau · appui long = Libre";
   $("islandSlotLabel").textContent = "PLANNING";
@@ -91,7 +132,7 @@ export function renderIsland() {
  } else {
   var prog = todayLifeProgress();
   if (insight && insight.isOverload) { alertEl.hidden = false; alertEl.textContent = "Surcharge"; }
-  else if (prog.total > 0) { alertEl.hidden = false; alertEl.textContent = prog.done + "/" + prog.total; }
+  else if (prog.total > 0 && !quickTargetBlock) { alertEl.hidden = false; alertEl.textContent = prog.done + "/" + prog.total; }
   else alertEl.hidden = true;
 
   $("islandWeekLabel").textContent = "SEMAINE LIBRE (7J)";
@@ -150,7 +191,7 @@ export function setupIslandControls() {
 
  island.addEventListener("pointerdown", function (e) {
   if (e.button && e.button !== 0) return;
-  if (e.target.closest("#islandEditTitle, #islandOpenRecs")) return;
+  if (e.target.closest("#islandEditTitle, #islandOpenRecs, #islandQuickDone, #islandHoliday")) return;
   clearHold();
   longPressed = false;
   startX = e.clientX;
@@ -177,7 +218,7 @@ export function setupIslandControls() {
  });
 
  island.addEventListener("click", function (e) {
-  if (e.target.closest("#islandEditTitle, #islandOpenRecs")) return;
+  if (e.target.closest("#islandEditTitle, #islandOpenRecs, #islandQuickDone, #islandHoliday")) return;
   if (longPressed || Date.now() < ignoreClickUntil) {
    longPressed = false;
    e.preventDefault();
@@ -187,12 +228,26 @@ export function setupIslandControls() {
  });
 
  island.addEventListener("keydown", function (e) {
-  if (e.target.closest("#islandEditTitle, #islandOpenRecs")) return;
+  if (e.target.closest("#islandEditTitle, #islandOpenRecs, #islandQuickDone, #islandHoliday")) return;
   if (e.key === "Enter" || e.key === " ") {
    e.preventDefault();
    setIslandExpanded(!isIslandExpanded);
   }
  });
+
+ var quickBtn = $("islandQuickDone");
+ if (quickBtn) {
+  quickBtn.onclick = function (e) {
+   e.stopPropagation();
+   if (!quickTargetBlock) return;
+   var todayStr = dateKey();
+   var wasDone = isLifeBlockDone(todayStr, quickTargetBlock);
+   toggleLifeBlockDone(todayStr, quickTargetBlock);
+   if (!wasDone) SoundEngine.success("life");
+   else SoundEngine.click("life");
+   emit("life:changed");
+  };
+ }
 
  $("islandEditTitle").onclick = function (e) {
   e.stopPropagation();

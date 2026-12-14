@@ -14,6 +14,7 @@
  <link rel="stylesheet" href="css/events.css">
  <link rel="stylesheet" href="css/drawer.css">
  <link rel="stylesheet" href="css/ripple.css">
+ <link rel="stylesheet" href="css/print.css">
 </head>
 <body class="splashing">
  <div class="bg"><i></i><i></i><i></i></div>
@@ -51,6 +52,7 @@
 
  <!-- Overlay Keynote interactive (mises à jour majeures uniquement) -->
  <div id="keynoteOverlay" class="keynote" hidden aria-modal="true" role="dialog" aria-labelledby="knTitle">
+ <canvas id="keynoteCanvas" class="keynote-canvas"></canvas>
   <div class="kn-top">
    <div class="kn-bars" id="knBars">
     <span><i></i></span><span><i></i></span><span><i></i></span><span><i></i></span><span><i></i></span>
@@ -82,6 +84,7 @@
       <strong id="islandTitle">Terminale F3</strong>
       <span id="islandStatus">Chargement…</span>
      </div>
+	 <button id="islandQuickDone" type="button" class="island-quick-done" hidden>○ Fait</button>
      <span class="island-alert" id="islandAlert" hidden></span>
      <span class="island-chev" aria-hidden="true">▾</span>
     </div>
@@ -107,7 +110,8 @@
       <button type="button" id="islandOpenRecs" class="island-mini-btn accent">💡 Voir</button>
      </div>
      <div class="island-exp-actions">
-      <button type="button" id="islandEditTitle" class="island-mini-btn">✏️ Personnaliser l’intitulé</button>
+     <button type="button" id="islandEditTitle" class="island-mini-btn">✏️ Personnaliser l’intitulé</button>
+	 <button type="button" id="islandHoliday" class="island-mini-btn" hidden>🎄 Vœux BSC</button>
       <span class="island-hint">Appui long sur la capsule pour changer d’univers</span>
      </div>
     </div>
@@ -155,6 +159,7 @@
    <div class="hwreminder-actions">
     <button type="button" id="reminderEnable">Activer les rappels</button>
     <button type="button" id="reminderTest" class="gh">Envoyer une notification test</button>
+	<button type="button" class="gh" data-open-notify-prefs>⚙️ Préférences</button>
    </div>
   </section>
   <div class="hwfilters" id="hwFilters" aria-label="Filtrer les devoirs">
@@ -190,6 +195,18 @@
     <button class="grade-btn secondary" id="gradeSubjectsToggle" type="button">⚙️ Coefficients</button>
    </div>
   </div>
+<form id="gradeQuickForm" class="grade-quick" aria-label="Saisie rapide d'une note">
+   <select id="gqSub" aria-label="Matière" required></select>
+   <select id="gqType" aria-label="Type d'évaluation">
+    <option value="interro">Interrogation</option>
+    <option value="devoir1">Devoir 1</option>
+    <option value="devoir2">Devoir 2</option>
+   </select>
+   <input id="gqVal" type="number" min="0" max="20" step="0.25" placeholder="Note /20" aria-label="Note sur 20" required>
+   <input id="gqTitle" maxlength="80" placeholder="Intitulé (optionnel)" aria-label="Intitulé">
+   <button type="submit">＋ Ajouter</button>
+   <p id="gqErr" class="grade-quick-err" role="alert"></p>
+  </form>
   <div class="grade-summary" id="gradeSummary" aria-live="polite"></div>
   <section class="grade-panel" id="gradeCoefficients" hidden>
    <h3>Coefficients des matières</h3>
@@ -311,8 +328,9 @@
       <span>Sons de l’interface</span>
       <button id="snd" type="button" class="drw-pill-btn" aria-pressed="true">🔊</button>
      </div>
-     <button id="btnExportData" type="button" class="drw-item"><span>📤</span><span>Exporter sauvegarde (.json)</span></button>
-     <button id="btnImportData" type="button" class="drw-item"><span>📥</span><span>Importer sauvegarde (.json)</span></button>
+     <button type="button" class="drw-item" data-open-notify-prefs><span>🔔</span><span>Préférences notifications</span></button>
+     <button id="btnExportData" type="button" class="drw-item"><span>📤</span><span>Exporter une sauvegarde de tes données</span></button>
+     <button id="btnImportData" type="button" class="drw-item"><span>📥</span><span>Importer sauvegarde de tes données</span></button>
      <input id="importFileInput" type="file" accept=".json,application/json" hidden>
     </div>
    </div>
@@ -579,6 +597,94 @@
   <h4 style="margin:14px 0 6px;font-size:.9rem">Événements enregistrés</h4>
   <div id="evList" class="grade-list"></div>
  </dialog>
+
+ <dialog id="dHoliday" class="holiday-dialog" aria-labelledby="holTitle">
+   <div class="hol-card">
+    <span id="holBadge" class="hol-badge">🎄 ÉDITION FÊTES · BUMBALL STUDIOS CRAFT</span>
+    <h3 id="holTitle">Joyeuses fêtes de fin d’année !</h3>
+    <p id="holBody" class="hol-body"></p>
+    <div id="holRecap" class="hol-recap" hidden></div>
+    <div class="btns">
+     <button type="button" id="holClose">Merci, bonnes fêtes ! ✨</button>
+     <button type="button" id="holToggleTheme" class="gh">Masquer le thème fêtes</button>
+    </div>
+   </div>
+  </dialog>
+ 
+  <dialog id="dPrint" class="legal-dialog print-dialog">
+   <h3>🖨️ Export PDF &amp; Impression A4</h3>
+   <p class="sub">Gabarit papier haute lisibilité, indépendant du thème et de la taille d’écran.</p>
+   <div class="print-controls">
+    <div>
+     <label for="printTitleInput">Titre de la fiche</label>
+     <input id="printTitleInput" maxlength="60" placeholder="Mon emploi du temps">
+    </div>
+    <div>
+     <label for="printOrientation">Format A4</label>
+     <select id="printOrientation">
+      <option value="landscape">Paysage (Horizontal)</option>
+      <option value="portrait">Portrait (Vertical)</option>
+     </select>
+    </div>
+    <label class="consent-check" style="padding-bottom:8px">
+     <input id="printShowLegend" type="checkbox" checked>
+     <span>Légende</span>
+    </label>
+   </div>
+   <div id="printPreviewBox" class="print-preview-wrap"></div>
+   <div class="btns">
+    <button type="button" id="printLaunch">🖨️ Imprimer / Enregistrer en PDF</button>
+    <button type="button" id="printCancel" class="gh">Fermer</button>
+   </div>
+  </dialog>
+ 
+  <dialog id="dNotifyPrefs" class="legal-dialog">
+   <form id="notifyPrefsForm">
+    <h3>🔔 Préférences des notifications</h3>
+    <p class="sub">Choisis précisément les alertes utiles pour éviter toute fatigue de notification.</p>
+ 
+    <div class="np-group">
+     <h4>📚 Devoirs</h4>
+     <div class="np-list">
+      <label class="np-row"><span>Veille de l’échéance (à partir de 18 h)</span><input type="checkbox" id="np_hw_eve_18h"></label>
+      <label class="np-row"><span>Jour J de l’échéance (à partir de 7 h)</span><input type="checkbox" id="np_hw_day_7h"></label>
+     </div>
+    </div>
+ 
+    <div class="np-group">
+     <h4>🎓 Cours (Univers Scolaire)</h4>
+     <div class="np-list">
+      <label class="np-row"><span>30 min avant un cours</span><input type="checkbox" id="np_course_30m"></label>
+      <label class="np-row"><span>15 min avant un cours</span><input type="checkbox" id="np_course_15m"></label>
+      <label class="np-row"><span>5 min avant un cours</span><input type="checkbox" id="np_course_5m"></label>
+      <label class="np-row"><span>Fin de cours</span><input type="checkbox" id="np_course_end"></label>
+     </div>
+    </div>
+ 
+    <div class="np-group">
+     <h4>🗓️ Événements &amp; Examens</h4>
+     <div class="np-list">
+      <label class="np-row"><span>Interrogation pressentie (veille &amp; jour J)</span><input type="checkbox" id="np_event_quiz"></label>
+      <label class="np-row"><span>Compte à rebours Compositions (J-3 &amp; J-1)</span><input type="checkbox" id="np_event_exam"></label>
+     </div>
+    </div>
+ 
+    <div class="np-group">
+     <h4>🌿 Libre &amp; Habitudes (Univers 2)</h4>
+     <div class="np-list">
+      <label class="np-row"><span>Fin d’activité planifiée (validation rapide)</span><input type="checkbox" id="np_life_end"></label>
+      <label class="np-row"><span>Bilan habitudes du soir (à 20 h)</span><input type="checkbox" id="np_life_habits_20h"></label>
+     </div>
+    </div>
+ 
+    <div class="btns">
+     <button type="submit">Enregistrer</button>
+     <button type="button" id="npCancel" class="gh">Annuler</button>
+    </div>
+   </form>
+  </dialog>
+ 
+  <div id="printSheet" aria-hidden="true"></div>
 
  <div id="appToast" class="app-toast" hidden role="status" aria-live="polite"></div>
 

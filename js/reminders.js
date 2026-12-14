@@ -1,5 +1,7 @@
-import { $ } from "./utils.js";
-import { state, subjectLabel } from "./store.js";
+import { $, fh, dateKey, todayNum, niceDate } from "./utils.js";
+import { state, subjectLabel, subjectName, isLifeBlockDone, isLifeHabitDone } from "./store.js";
+import { getNotifyPrefs } from "./notifyPrefs.js";
+import { getActiveHoliday, getActiveExamWeek, getUpcomingExamWeek, getActiveQuizAlerts } from "./events.js";
 
 var STORAGE_KEY = "edt-notified-keys-v1";
 var SETTINGS_KEY = "edt-homework-reminders-v1";
@@ -8,7 +10,6 @@ var swReadyReg = null;
 var swState = "checking";
 var swError = "";
 
-/* Couche de persistance (aujourd'hui localStorage -> demain remplaçable par Supabase async) */
 export var reminderStorage = {
  hasNotified: async function (key) {
   try {
@@ -26,7 +27,7 @@ export var reminderStorage = {
    if (!Array.isArray(list)) list = [];
    if (list.indexOf(key) === -1) {
     list.push(key);
-    if (list.length > 500) list = list.slice(list.length - 500);
+    if (list.length > 600) list = list.slice(list.length - 600);
     localStorage.setItem(STORAGE_KEY, JSON.stringify(list));
    }
   } catch (e) {}
@@ -65,17 +66,18 @@ export function normalizeHomework(item) {
  };
 }
 
-export function getDueReminderWindow(dueDateStr, now) {
+export function getDueReminderWindow(dueDateStr, now, prefs) {
  if (!/^\d{4}-\d{2}-\d{2}$/.test(dueDateStr)) return null;
+ var p = prefs || getNotifyPrefs();
  var ref = now || new Date();
  var todayStr = formatLocalDate(ref);
  var tomorrowStr = addDays(todayStr, 1);
  var hour = ref.getHours();
 
- if (dueDateStr === tomorrowStr && hour >= 18) {
+ if (p.hw_eve_18h && dueDateStr === tomorrowStr && hour >= 18) {
   return { type: "eve_18h", label: "Demain · Rappel de 18 h" };
  }
- if (dueDateStr === todayStr && hour >= 7) {
+ if (p.hw_day_7h && dueDateStr === todayStr && hour >= 7) {
   return { type: "day_7h", label: "Aujourd’hui · Rappel de 7 h" };
  }
  return null;
@@ -113,12 +115,12 @@ export function updateReminderUI() {
  if (unsupported) setReminderStatusText(unsupported);
  else if (permission === "denied") setReminderStatusText("Notifications bloquées par le navigateur. Autorise-les dans les réglages du site, puis recharge l’application.");
  else if (swState === "checking") setReminderStatusText("Préparation du service de notifications… Tu peux déjà consulter tes devoirs.");
- else if (swState === "failed") setReminderStatusText("Service de notifications indisponible : " + (swError || "vérifie le déploiement de sw.js") + ". Les alertes dans l’application restent actives.");
- else if (enabled) setReminderStatusText("Rappels activés (veille 18 h & jour J 7 h, avec rattrapage automatique à l’ouverture).");
+ else if (swState === "failed") setReminderStatusText("Service de notifications indisponible : " + (swError || "vérifie sw.js") + ". Les alertes dans l’application restent actives.");
+ else if (enabled) setReminderStatusText("Notifications activées selon tes préférences (devoirs, cours, événements et habitudes).");
  else if (permission === "granted") setReminderStatusText("Autorisation accordée, mais les rappels ne sont pas activés.");
- else setReminderStatusText("Rappels désactivés. Active-les pour recevoir les notifications du navigateur.");
+ else setReminderStatusText("Notifications système désactivées. Active-les ou règle tes alertes via « Préférences ».");
 
- enable.textContent = enabled ? "Rappels activés" : "Activer les rappels";
+ enable.textContent = enabled ? "Notifications activées" : "Activer les notifications";
 }
 
 async function showSystemNotification(title, body, tag, onClick) {
@@ -168,7 +170,7 @@ export async function enableHomeworkReminders(callbacks) {
    return;
   }
   updateReminderUI();
-  await showSystemNotification("My EDT · Rappels activés", "Veille à 18 h et jour J à 7 h, avec rattrapage automatique.", "edt-reminders-enabled");
+  await showSystemNotification("My EDT · Notifications activées", "Tes alertes actives suivront désormais tes préférences.", "edt-reminders-enabled");
   await checkHomeworkReminders(state.homework, callbacks);
  } catch (e) {
   setReminderStatusText("Le navigateur n’a pas pu demander l’autorisation.");
@@ -186,45 +188,124 @@ export async function testHomeworkReminder() {
  }
 }
 
+async function dispatchAlert(key, meta, payload, headline, body, opts) {
+ if (inFlightKeys.has(key)) return false;
+ var alreadyDone = await reminderStorage.hasNotified(key);
+ if (alreadyDone) return false;
+
+ inFlightKeys.add(key);
+ try {
+  await reminderStorage.markNotified(key, meta);
+  if (typeof opts.onInAppAlert === "function") opts.onInAppAlert(payload);
+  await showSystemNotification(headline, body, key, opts.onOpenHomework);
+  return true;
+ } finally {
+  inFlightKeys.delete(key);
+ }
+}
+
 export async function checkHomeworkReminders(homeworks, callbacks) {
- if (!Array.isArray(homeworks) || homeworks.length === 0) return [];
  var opts = callbacks || {};
+ var prefs = getNotifyPrefs();
  var now = new Date();
+ var todayStr = dateKey(now);
+ var td = todayNum();
+ var nowMin = now.getHours() * 60 + now.getMinutes();
  var triggered = [];
 
- for (var i = 0; i < homeworks.length; i++) {
-  var hw = normalizeHomework(homeworks[i]);
-  if (!hw.id || !hw.dueDate || hw.completed) continue;
+ /* 1. Devoirs (veille 18h & jour J 7h avec rattrapage) */
+ if (Array.isArray(homeworks) && homeworks.length) {
+  for (var i = 0; i < homeworks.length; i++) {
+   var hw = normalizeHomework(homeworks[i]);
+   if (!hw.id || !hw.dueDate || hw.completed) continue;
+   var win = getDueReminderWindow(hw.dueDate, now, prefs);
+   if (!win) continue;
 
-  var win = getDueReminderWindow(hw.dueDate, now);
-  if (!win) continue;
-
-  var key = hw.id + "__" + win.type + "__" + hw.dueDate;
-  if (inFlightKeys.has(key)) continue;
-
-  var alreadyDone = await reminderStorage.hasNotified(key);
-  if (alreadyDone) continue;
-
-  inFlightKeys.add(key);
-  try {
-   await reminderStorage.markNotified(key, { homeworkId: hw.id, type: win.type, dueDate: hw.dueDate });
-   var payload = {
-    id: hw.id,
-    title: hw.title,
-    subject: hw.subject,
-    dueDate: hw.dueDate,
-    windowType: win.type,
-    label: win.label
-   };
-   triggered.push(payload);
-   if (typeof opts.onInAppAlert === "function") opts.onInAppAlert(payload);
-
+   var key = hw.id + "__" + win.type + "__" + hw.dueDate;
+   var payload = { kind: "homework", id: hw.id, title: hw.title, subject: hw.subject, dueDate: hw.dueDate, windowType: win.type, label: win.label };
    var headline = hw.subject ? ("My EDT · " + hw.subject + " (" + win.label + ")") : ("My EDT · " + win.label);
-   await showSystemNotification(headline, hw.title + " — Échéance : " + hw.dueDate, key, opts.onOpenHomework);
-  } finally {
-   inFlightKeys.delete(key);
+   if (await dispatchAlert(key, { type: win.type }, payload, headline, hw.title + " — Échéance : " + niceDate(hw.dueDate), opts)) {
+    triggered.push(payload);
+   }
   }
  }
+
+ /* 2. Cours (pré-alertes -30m, -15m, -5m et fin de cours, désactivées en congés/examens) */
+ var holiday = getActiveHoliday(todayStr);
+ var examWeek = getActiveExamWeek(todayStr);
+ if (!holiday && !examWeek && (prefs.course_30m || prefs.course_15m || prefs.course_5m || prefs.course_end)) {
+  for (var j = 0; j < state.B.length; j++) {
+   var b = state.B[j];
+   if (b[0] !== td || b[1] === "free" || !state.S[b[1]]) continue;
+   var sName = state.S[b[1]][1] + " " + state.S[b[1]][0];
+   var startMin = Math.round(b[2] * 60), endMin = Math.round(b[3] * 60);
+   var diffToStart = startMin - nowMin, diffFromEnd = nowMin - endMin;
+   var milestone = null;
+
+   if (prefs.course_30m && diffToStart <= 30 && diffToStart > 15) milestone = { k: "30m", lbl: "Dans " + diffToStart + " min", body: "Début à " + fh(b[2]) };
+   else if (prefs.course_15m && diffToStart <= 15 && diffToStart > 5) milestone = { k: "15m", lbl: "Dans " + diffToStart + " min", body: "Prépare tes affaires · " + fh(b[2]) };
+   else if (prefs.course_5m && diffToStart <= 5 && diffToStart > 0) milestone = { k: "5m", lbl: "Imminent (" + diffToStart + " min)", body: "Le cours commence à " + fh(b[2]) };
+   else if (prefs.course_end && diffFromEnd >= 0 && diffFromEnd <= 20) milestone = { k: "end", lbl: "Fin de cours", body: sName + " terminé (" + fh(b[3]) + ")" };
+
+   if (milestone) {
+    var cKey = "course__" + todayStr + "__" + b[0] + "_" + b[1] + "_" + b[2] + "_" + b[3] + "__" + milestone.k;
+    var cPayload = { kind: "course", title: sName, label: "Cours · " + milestone.lbl, subject: milestone.body, dueDate: fh(b[2]) + "–" + fh(b[3]) };
+    await dispatchAlert(cKey, { type: "course_" + milestone.k }, cPayload, "My EDT · " + milestone.lbl, sName + " (" + milestone.body + ")", opts);
+   }
+  }
+ }
+
+ /* 3. Événements (Interros pressenties & Semaine de devoirs 4j) */
+ if (prefs.event_quiz) {
+  var quizzes = getActiveQuizAlerts(todayStr);
+  for (var q = 0; q < quizzes.length; q++) {
+   var qa = quizzes[q];
+   if (qa.daysRemaining > 1 || (qa.daysRemaining === 0 && now.getHours() < 7)) continue;
+   var qType = qa.daysRemaining === 0 ? "day" : "eve";
+   var qKey = "quiz__" + qa.event.id + "__" + qType + "__" + qa.event.date;
+   var qName = subjectName(qa.subjectId);
+   var qLbl = qa.daysRemaining === 0 ? "Interro aujourd’hui" : "Interro pressentie demain";
+   var qPayload = { kind: "event", title: qName, label: "⚡ " + qLbl, subject: qa.event.chapter || "Révision rapide conseillée", dueDate: niceDate(qa.event.date) };
+   await dispatchAlert(qKey, { type: "quiz" }, qPayload, "My EDT · " + qLbl, qName + (qa.event.chapter ? " (" + qa.event.chapter + ")" : ""), opts);
+  }
+ }
+
+ if (prefs.event_exam) {
+  var upEx = getUpcomingExamWeek(todayStr);
+  if (upEx && (upEx.daysRemaining === 3 || upEx.daysRemaining === 1)) {
+   var exKey = "exam__" + upEx.event.id + "__J" + upEx.daysRemaining + "__" + upEx.event.startDate;
+   var exLbl = upEx.daysRemaining === 1 ? "Compositions demain !" : "Compositions dans 3 jours";
+   var exPayload = { kind: "event", title: upEx.event.label, label: "📝 " + exLbl, subject: "Vérifie ta Guideline dans Recommandations", dueDate: niceDate(upEx.event.startDate) };
+   await dispatchAlert(exKey, { type: "exam" }, exPayload, "My EDT · " + exLbl, upEx.event.label + " dès le " + niceDate(upEx.event.startDate), opts);
+  }
+ }
+
+ /* 4. Univers 2 : Fin d'activité planifiée (transition 1 clic) & Bilan du soir 20h */
+ if (prefs.life_end) {
+  for (var l = 0; l < state.lifeData.B.length; l++) {
+   var lb = state.lifeData.B[l];
+   if (lb[0] !== td || !state.lifeData.S[lb[1]]) continue;
+   if (isLifeBlockDone(todayStr, lb)) continue;
+   var lbEndMin = Math.round(lb[3] * 60);
+   var lbDiffEnd = nowMin - lbEndMin;
+   if (lbDiffEnd >= 0 && lbDiffEnd <= 60) {
+    var lName = state.lifeData.S[lb[1]][1] + " " + state.lifeData.S[lb[1]][0];
+    var lKey = "lifeend__" + todayStr + "__" + lb[0] + "_" + lb[1] + "_" + lb[2] + "_" + lb[3];
+    var lPayload = { kind: "life_end", lifeBlock: lb, dateStr: todayStr, title: "Activité terminée : " + lName, label: "⏱️ Libre & Habitudes", subject: "Fin à " + fh(lb[3]) + " · Valider comme faite ?", dueDate: "" };
+    await dispatchAlert(lKey, { type: "life_end" }, lPayload, "My EDT · Fin d’activité", lName + " vient de se terminer. Marquer comme faite ?", opts);
+   }
+  }
+ }
+
+ if (prefs.life_habits_20h && now.getHours() >= 20 && state.lifeData.habits.length > 0) {
+  var remHabits = state.lifeData.habits.filter(function (h) { return !isLifeHabitDone(todayStr, h.id); }).length;
+  if (remHabits > 0) {
+   var hKey = "lifehabits__" + todayStr + "__20h";
+   var hPayload = { kind: "life_habits", title: remHabits + " habitude(s) restante(s) ce soir", label: "🌿 Rappel du soir", subject: "Fais un rapide point avant de dormir", dueDate: "" };
+   await dispatchAlert(hKey, { type: "life_habits" }, hPayload, "My EDT · Habitudes du soir", "Il te reste " + remHabits + " habitude(s) à cocher aujourd’hui.", opts);
+  }
+ }
+
  return triggered;
 }
 

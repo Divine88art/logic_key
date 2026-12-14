@@ -1,4 +1,4 @@
-const CACHE_NAME = "edt-v21";
+const CACHE_NAME = "edt-v22";
 const ASSETS = [
   "./",
   "./index.html",
@@ -7,6 +7,7 @@ const ASSETS = [
   "./css/events.css",
   "./css/drawer.css",
   "./css/ripple.css",
+  "./css/print.css",
   "./manifest.webmanifest",
   "./icons/icon-192.png",
   "./icons/icon-512.png",
@@ -15,6 +16,9 @@ const ASSETS = [
   "./js/events.js",
   "./js/guideline.js",
   "./js/recommendations.js",
+  "./js/notifyPrefs.js",
+  "./js/holiday.js",
+  "./js/pdfExport.js",
   "./js/pwa.js",
   "./js/drawer.js",
   "./js/ripple.js",
@@ -28,12 +32,23 @@ const ASSETS = [
   "./js/splash.js",
   "./js/legal.js",
   "./js/keynote.js",
+  "./js/keynote3d.js",
   "./js/main.js"
+];
+
+const OPTIONAL_VENDOR = [
+  "./js/vendor/three.esm.min.js",
+  "./js/vendor/three.module.min.js"
 ];
 
 self.addEventListener("install", (event) => {
   event.waitUntil(
-    caches.open(CACHE_NAME).then((cache) => cache.addAll(ASSETS))
+    caches.open(CACHE_NAME).then(async (cache) => {
+      await cache.addAll(ASSETS);
+      for (const url of OPTIONAL_VENDOR) {
+        try { await cache.add(url); } catch (e) {}
+      }
+    })
   );
 });
 

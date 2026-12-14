@@ -9,6 +9,7 @@ import {
  getActiveHoliday, getHolidayResumeInfo, getActiveExamWeek,
  getUpcomingExamWeek, getQuizAlertForSubject, openEventsModal
 } from "./events.js";
+import { openPrintModal } from "./pdfExport.js";
 
 var T0 = 7, T1 = 19, hk = "", ed = -1;
 var PAL = ["#10B981", "#06B6D4", "#3B82F6", "#8B5CF6", "#F59E0B", "#EC4899", "#E76F51", "#16A085"];
@@ -79,7 +80,6 @@ export function renderSchedule() {
  tl.classList.toggle("is-paused", !!holiday);
 
  if (examWeek) {
-  /* Mode Compositions : grille 4 jours Lundi -> Jeudi */
   var examDays = ["Lundi", "Mardi", "Mercredi", "Jeudi"];
   if (state.sel < 1 || state.sel > 4) state.sel = (td >= 1 && td <= 4) ? td : 1;
   var examBlocks = [];
@@ -105,8 +105,9 @@ export function renderSchedule() {
 
   examBlocks.forEach(function (b, idx) {
    var sm = subjectMetaForCard(b[1]);
+   var isShort = (b[3] - b[2]) <= 0.75;
    var el = document.createElement("div");
-   el.className = "b exam-card";
+   el.className = "b exam-card" + (isShort ? " is-short" : "");
    el.style.cssText = "--c:" + sm[2] + ";--f:" + sm[3] + ";top:calc(" + (b[2] - T0) + "*var(--h) + 2px);height:calc(" + (b[3] - b[2]) + "*var(--h) - 4px);animation-delay:" + (idx * 0.06) + "s";
    el.innerHTML = "<span class='ic " + sm[4] + "'>" + esc(sm[1]) + "</span><div class='t'><b>" + esc(sm[0]) + "</b><span>" + fh(b[2]) + " – " + fh(b[3]) + "</span><span class='subbadge'>📝 Épreuve</span></div>";
    el.onclick = function () { openEventsModal(examWeek.id); };
@@ -153,8 +154,9 @@ export function renderSchedule() {
  var k = 0, counts = homeworkCounts(), tKey = dateKey();
  curB.forEach(function (b, i) {
   var s = curS[b[1]]; if (!s) return;
+  var isShort = (b[3] - b[2]) <= 0.75;
   var e = document.createElement("div");
-  e.className = "b" + (b[1] == "free" ? " free" : "");
+  e.className = "b" + (b[1] == "free" ? " free" : "") + (isShort ? " is-short" : "");
   e.style.cssText = "--c:" + s[2] + ";--f:" + s[3] + ";top:calc(" + (b[2] - T0) + "*var(--h) + 2px);height:calc(" + (b[3] - b[2]) + "*var(--h) - 4px);animation-delay:" + (k++ * 0.06) + "s";
   var info = nextClassInfo(b[1], curB);
 
@@ -166,7 +168,7 @@ export function renderSchedule() {
   } else {
    var isTodayBlock = b[0] === td;
    var doneToday = isTodayBlock && isLifeBlockDone(tKey, b);
-   e.innerHTML = "<span class='ic " + s[4] + "'>" + esc(s[1]) + "</span><div class='t'><b>" + esc(s[0]) + "</b><span>" + fh(b[2]) + " – " + fh(b[3]) + "</span>" + (isTodayBlock ? "<button type='button' class='life-done-btn" + (doneToday ? " checked" : "") + "'>" + (doneToday ? "✅ Fait aujourd’hui" : "○ Marquer fait") + "</button>" : "<span class='next-subject'>" + esc(countdownText(info)) + "</span>") + "</div>";
+   e.innerHTML = "<span class='ic " + s[4] + "'>" + esc(s[1]) + "</span><div class='t'><b>" + esc(s[0]) + "</b><span>" + fh(b[2]) + " – " + fh(b[3]) + "</span>" + (isTodayBlock ? "<button type='button' class='life-done-btn" + (doneToday ? " checked" : "") + "'>" + (doneToday ? "✅ Fait" : "○ Fait") + "</button>" : "<span class='next-subject'>" + esc(countdownText(info)) + "</span>") + "</div>";
    if (isTodayBlock) {
     e.querySelector(".life-done-btn").onclick = function (ev) {
      ev.stopPropagation();
@@ -261,7 +263,7 @@ export function tick() {
    if (exStatus.empty) {
     H.innerHTML = "<div class='hero' style='background:var(--card);color:var(--tx)'><div class='big'>📝</div><div class='grow'><div class='lab'>MODE COMPOSITIONS</div><h2>" + esc(examWeek.label) + "</h2><p>Aucune épreuve planifiée.</p></div></div>";
    } else {
-    var en = new Date(), edDay = todayNum(), et = en.getHours() + en.getMinutes() / 60;
+    var en = new Date(), et = en.getHours() + en.getMinutes() / 60;
     var eb = exStatus.cur || exStatus.nx, es = examS[eb[1]];
     H.innerHTML = "<div class='hero' style='background:linear-gradient(135deg," + es[2] + "," + es[2] + "cc);color:" + es[3] + "'><div class='big'>📝</div><div class='grow'><div class='lab'>" + (exStatus.cur ? "<span class='dot'></span>ÉPREUVE EN COURS" : "PROCHAINE ÉPREUVE") + "</div><h2>" + esc(es[0]) + "</h2><p>" + (exStatus.cur ? "Encore " + dur(eb[3] - et) + " · fin à " + fh(eb[3]) : "Dans " + dur(exStatus.best) + " · " + fh(eb[2]) + " – " + fh(eb[3])) + "</p></div></div>";
    }
@@ -422,7 +424,7 @@ export function setupScheduleControls() {
   $("dM").close(); emit("schedule:changed");
  };
 
- $("prt").onclick = function () { window.print(); };
+ $("prt").onclick = function () { openPrintModal(); };
  $("th").onclick = function () {
   var r = document.documentElement, dk = r.dataset.theme ? r.dataset.theme == "dark" : matchMedia("(prefers-color-scheme:dark)").matches;
   r.dataset.theme = dk ? "light" : "dark";

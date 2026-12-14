@@ -1,14 +1,17 @@
 import { $, esc, todayNum, reportAppError } from "./utils.js";
 import {
  state, isLife, activeDays, activeTitle, saveMeta,
- loadMeta, loadSchedule, loadLifeData, loadHomework, loadGrades, syncGradeSubjects, on
+ loadMeta, loadSchedule, loadLifeData, loadHomework, loadGrades, syncGradeSubjects,
+ toggleLifeBlockDone, on, emit
 } from "./store.js";
 import { setupInteractionGuards, setupInstallAndUpdateControls, registerAppServiceWorker } from "./pwa.js";
-import { setupShockwaveRipple } from "./ripple.js";
 import { SoundEngine } from "./audio.js";
 import { startReminderWatcher, checkHomeworkReminders, updateReminderUI } from "./reminders.js";
+import { setupNotifyPrefsControls } from "./notifyPrefs.js";
 import { loadEvents, setupEventsControls } from "./events.js";
 import { loadGuidelineState, renderGuideline } from "./guideline.js";
+import { setupHolidayControls, maybeOpenHolidayGreeting, syncHolidayEnvironment } from "./holiday.js";
+import { setupPdfExportControls } from "./pdfExport.js";
 import { renderIsland, setIslandExpanded, setupIslandControls } from "./island.js";
 import { mobileQuery, setDisplayMode, renderSchedule, tick, openSlotModal, setupScheduleControls } from "./schedule.js";
 import { renderHomework, refreshHomeworkSubjectFilter, setupHomeworkControls } from "./homework.js";
@@ -19,6 +22,7 @@ import { playSplashScreen, forceHideSplash } from "./splash.js";
 import { ensureLegalConsent, needsLegalConsent, setupLegalControls } from "./legal.js";
 import { maybeShowMajorKeynote, needsMajorKeynote, openKeynote, setupKeynoteControls } from "./keynote.js";
 import { setupDrawerControls, syncDrawerBadges } from "./drawer.js";
+import { setupShockwaveRipple } from "./ripple.js";
 
 function handleFatalError(msg) {
  forceHideSplash();
@@ -35,26 +39,46 @@ function showAppToast(payload) {
  var toast = $("appToast");
  if (!toast || !payload) return;
  if (toastTimer) clearTimeout(toastTimer);
+
+ var isLifeEnd = payload.kind === "life_end" && payload.lifeBlock;
+ var actionLabel = isLifeEnd ? "✅ Fait" : "Voir";
+
  toast.innerHTML =
   "<div class='app-toast-copy'>" +
   "<small>" + esc(payload.label || "Rappel") + "</small>" +
-  "<strong>" + esc(payload.title || "Devoir à rendre") + "</strong>" +
-  (payload.subject ? "<span>" + esc(payload.subject) + " · " + esc(payload.dueDate || "") + "</span>" : "") +
+  "<strong>" + esc(payload.title || "Notification") + "</strong>" +
+  (payload.subject ? "<span>" + esc(payload.subject) + (payload.dueDate ? " · " + esc(payload.dueDate) : "") + "</span>" : "") +
   "</div>" +
   "<div class='app-toast-acts'>" +
-  "<button type='button' id='toastGoHw' class='primary'>Voir</button>" +
+  "<button type='button' id='toastActBtn' class='primary'>" + actionLabel + "</button>" +
   "<button type='button' id='toastClose' aria-label='Fermer'>✕</button>" +
   "</div>";
  toast.hidden = false;
- $("toastGoHw").onclick = function () {
+
+ $("toastActBtn").onclick = function () {
   toast.hidden = true;
+  if (isLifeEnd) {
+   toggleLifeBlockDone(payload.dateStr, payload.lifeBlock);
+   SoundEngine.success("life");
+   emit("life:changed");
+   return;
+  }
   SoundEngine.click();
-  if (isLife()) applyUniverse("school", "homework");
-  else showAppView("homework");
+  if (payload.kind === "life_habits") {
+   if (!isLife()) applyUniverse("life", "lifeHabits");
+   else showAppView("lifeHabits");
+  } else if (payload.kind === "course" || payload.kind === "event") {
+   if (isLife()) applyUniverse("school", "schedule");
+   else showAppView("schedule");
+  } else {
+   if (isLife()) applyUniverse("school", "homework");
+   else showAppView("homework");
+  }
  };
+
  $("toastClose").onclick = function () { toast.hidden = true; };
  SoundEngine.alert();
- toastTimer = setTimeout(function () { toast.hidden = true; }, 9000);
+ toastTimer = setTimeout(function () { toast.hidden = true; }, 10000);
 }
 
 var reminderCallbacks = {
@@ -123,6 +147,7 @@ function applyUniverse(target, initialView) {
  showAppView(initialView || "schedule");
  renderSchedule();
  if (isLife()) { renderLifeHabits(); renderLifeStats(); }
+ syncHolidayEnvironment();
 }
 
 on("universe:switch", function (target) { applyUniverse(target); });
@@ -157,10 +182,11 @@ on("tick", function () { renderIsland(); });
 on("keynote:open", function () { openKeynote(); });
 on("reminder:alert", showAppToast);
 on("pwa:changed", syncDrawerBadges);
+on("notifyPrefs:changed", function () { checkHomeworkReminders(state.homework, reminderCallbacks); });
 
 function setupAudioInteractions() {
  document.addEventListener("click", function (e) {
-  var btn = e.target.closest(".appnav button, #tabs button, .hwfilters button, .hwadd, .grade-btn, .pwa-btn, .link-btn, [data-legal-tab], .drw-item:not([data-proxy-btn])");
+  var btn = e.target.closest(".appnav button, #tabs button, .hwfilters button, .hwadd, .grade-btn, .pwa-btn, .link-btn, [data-legal-tab], [data-open-notify-prefs], .drw-item:not([data-proxy-btn])");
   if (btn) SoundEngine.click();
  });
  document.addEventListener("change", function (e) {
@@ -190,6 +216,8 @@ try { loadGuidelineState(); } catch (e) { handleFatalError(e && e.message ? e.me
 setupInstallAndUpdateControls();
 setupDrawerControls();
 syncDrawerBadges();
+setupNotifyPrefsControls();
+setupPdfExportControls();
 setupIslandControls();
 setupScheduleControls();
 setupEventsControls();
@@ -198,6 +226,7 @@ setupGradesControls();
 setupLifeControls();
 setupLegalControls();
 setupKeynoteControls();
+setupHolidayControls();
 setupAudioInteractions();
 setupShockwaveRipple();
 
@@ -230,4 +259,5 @@ var willShowOverlay = needsLegalConsent() || needsMajorKeynote();
 playSplashScreen({ canMorphToIsland: !willShowOverlay })
  .then(function () { return ensureLegalConsent(); })
  .then(function () { return maybeShowMajorKeynote(); })
+ .then(function () { maybeOpenHolidayGreeting(); })
  .catch(function (e) { handleFatalError(e && e.message ? e.message : e); });
