@@ -1,4 +1,4 @@
-const CACHE_NAME = "edt-v26";
+const CACHE_NAME = "edt-v27";
 const ASSETS = [
   "./",
   "./index.html",
@@ -74,13 +74,13 @@ self.addEventListener("fetch", (event) => {
 
   if (req.mode === "navigate") {
     event.respondWith(
-      fetch(req)
-        .then((res) => {
+      caches.match("./index.html").then((cachedIndex) => {
+        return cachedIndex || fetch(req).then((res) => {
           const copy = res.clone();
           caches.open(CACHE_NAME).then((cache) => cache.put("./index.html", copy));
           return res;
-        })
-        .catch(() => caches.match("./index.html"))
+        }).catch(() => caches.match("./index.html"));
+      })
     );
     return;
   }
@@ -94,6 +94,9 @@ self.addEventListener("fetch", (event) => {
           caches.open(CACHE_NAME).then((cache) => cache.put(req, copy));
         }
         return res;
+      }).catch(() => {
+        // Repli silencieux si une ressource secondaire échoue hors-ligne
+        return caches.match("./index.html");
       });
     })
   );
