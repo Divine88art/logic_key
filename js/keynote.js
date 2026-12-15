@@ -1,7 +1,7 @@
 import { $ } from "./utils.js";
 import { SoundEngine } from "./audio.js";
 
-export var APP_MAJOR_VERSION = "2.1.0";
+export var APP_MAJOR_VERSION = "2.4.0";
 var MAJOR_VERSION_KEY = "edt-major-version";
 var SCENE_DURATION_MS = 6200;
 

@@ -55,6 +55,11 @@ export function setDrawerOpen(open, silent) {
  backdrop.style.opacity = "";
 
  drawer.classList.toggle("open", isOpen);
+ // Retire le focus du bouton fermer pour éviter le warning aria-hidden
+ if (!isOpen && document.activeElement && document.activeElement.closest("#elasticDrawer")) {
+  if (toggle) toggle.focus();
+  else document.activeElement.blur();
+ }
  drawer.setAttribute("aria-hidden", isOpen ? "false" : "true");
  backdrop.hidden = !isOpen;
  backdrop.classList.toggle("open", isOpen);
