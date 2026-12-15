@@ -11,7 +11,7 @@
 - **File Map:**
   - Root: `index.html`, `sw.js` (Service Worker), `manifest.webmanifest`, `style.css`.
   - `css/`: `overlays.css`, `events.css`, `drawer.css`, `ripple.css`, `print.css`.
-  - `js/`: Core (`main.js`, `store.js`, `utils.js`), UI (`island.js`, `schedule.js`, `drawer.js`, `ripple.js`, `pwa.js`), Domain (`homework.js`, `grades.js`, `life.js`, `events.js`, `holiday.js`), UX/Services (`recommendations.js`, `reminders.js`, `notifyPrefs.js`, `audio.js`, `splash.js`, `keynote.js`, `keynote3d.js`, `legal.js`, `guideline.js`, `pdfExport.js`).
+  - `js/`: Core (`main.js`, `store.js`, `utils.js`), UI (`island.js`, `schedule.js`, `drawer.js`, `ripple.js`, `pwa.js`), Domain (`homework.js`, `grades.js`, `life.js`, `events.js`, `holiday.js`), UX/Services (`recommendations.js`, `reminders.js`, `notifyPrefs.js`, `audio.js`, `splash.js`, `keynote.js`, `keynote3d.js`, `legal.js`, `guideline.js`, `pdfExport.js`), Vendor (`vendor/three.esm.min.js`).
 - **Critical Domain Rules:**
   1. **Service Worker (`sw.js`):** Whenever files are added, renamed, or deleted, update the precache asset list and bump the cache version (`edt-v...`) in `sw.js`.
   2. **TP / MEL Split:** Keep `TP / MEL` combined on the schedule grid, but ensure `getAcademicSubjects()` (`store.js`) splits them in Homework, Grades, and Recommendations.
@@ -34,5 +34,6 @@
   2. **NEVER delete** the `Architecture & Core Invariants` or `Memory Safety` rules above—only extend them if a major upgrade introduces new permanent invariants.
 
 ## Current State & Changelog
-- **Version:** v2.2.0 (SW cache `edt-v22`), Modular ES6 PWA with Dual Universe, 3D Keynote (`keynote3d.js`), PDF Export (`pdfExport.js`), Drawer navigation (`drawer.js`), Shockwave Ripple (`ripple.js`), Holiday Edition (`holiday.js`), Notify Prefs (`notifyPrefs.pdfExport.js`).
+- **Version:** v2.4.0 (SW cache `edt-v24`), Modular ES6 PWA with Dual Universe, 3D Keynote (`keynote3d.js` + Three.js ESM bundle local `vendor/three.esm.min.js`), PDF Export (`pdfExport.js`), Drawer navigation (`drawer.js`), Shockwave Ripple (`ripple.js`), Holiday Edition (`holiday.js`), Notify Prefs (`notifyPrefs.js`).
 - **Fix critique v2.2.0 :** Corrigé le blocage au démarrage (écran splash figé, bouton « Passer » inerte) causé par l'import ES6 manquant dans `js/holiday.js` — les trois fonctions `setupHolidayControls`, `maybeOpenHolidayGreeting`, `syncHolidayEnvironment` sont maintenant exportées et implémentées (thème fêtes 15 déc–4 janv, salutations contextuelles, synchronisation environnement).
+- **v2.4.0 (15 déc 2026) :** Intégré le bundle ESM Three.js v0.172.0 local (`js/vendor/three.esm.min.js`) comme priorité dans `keynote3d.js` ; confirmé le moteur Canvas 2D de secours natif sans GSAP (interpolation `EASINGS` maison) et nettoyage WebGL complet dans `destroyKeynote()` ; mis à jour `sw.js` (cache `edt-v24`) avec Three.js en `OPTIONAL_VENDOR` (best-effort) ; mis à jour `File Map` AGENTS.md.
