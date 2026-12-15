@@ -1,4 +1,4 @@
-const CACHE_NAME = "edt-v25";
+const CACHE_NAME = "edt-v26";
 const ASSETS = [
   "./",
   "./index.html",

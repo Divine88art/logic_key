@@ -6,35 +6,35 @@ var SCENE_DURATION_MS = 6500;
 var SCENES = [
  {
   kicker: "Bumball Studios Craft · 100 % Local-First",
-  title: "My EDT 2.2 — Votre temps, 100 % chez vous.",
+  title: "My EDT 2.4 — Votre temps, 100 % chez vous.",
   sub: "Allumage contextuel avec morphing vers la capsule, zéro serveur et sauvegarde JSON portable sur votre appareil.",
   tags: ["✨ Morphing Splash → Island", "🔊 Audio FM / Marimba", "📤 Export / Import JSON"],
-  camPos: { x: 0, y: 0, z: 5.5 },
-  lookAt: { x: 0, y: 0, z: 0 }
+  camPos: { x: 0, y: 0.4, z: 5.8 },
+  lookAt: { x: 0, y: -0.35, z: 0 }
  },
  {
   kicker: "Double Univers & Interface Épurée",
   title: "Deux univers, un tiroir élastique fluide.",
   sub: "Basculez en appui long entre Scolaire (6j) et Libre & Habitudes (7j), et tirez le tiroir latéral depuis le bord gauche.",
   tags: ["🎓 Scolaire 6j ↔ 🌿 Libre 7j", "🧲 Tiroir élastique gauche", "⏱️ Créneaux 15–30 min nets"],
-  camPos: { x: 4.5, y: 0.35, z: 4.2 },
-  lookAt: { x: 0, y: 0, z: 0 }
+  camPos: { x: 4.6, y: 0.85, z: 4.4 },
+  lookAt: { x: 0, y: -0.25, z: 0 }
  },
  {
   kicker: "E-Dynamic Spot Island & Alertes intelligentes",
   title: "Votre copilote réactif au toucher.",
   sub: "Validez une activité terminée depuis la capsule, ressentez l’onde de choc lumineuse au tap et dosez chaque notification.",
   tags: ["🌊 Onde de choc radiale", "✅ Validation 1 clic & fin d’activité", "🔔 Préférences -30/-15/-5 min"],
-  camPos: { x: 0, y: -1.7, z: 4.8 },
-  lookAt: { x: 0, y: 0.55, z: 0 }
+  camPos: { x: 0, y: -1.1, z: 5.0 },
+  lookAt: { x: 0, y: 0.45, z: 0 }
  },
  {
   kicker: "Notes, Copilote 4j & Export Papier",
   title: "Prêt pour chaque échéance.",
   sub: "Saisie rapide des notes en 1 ligne, TP & MEL distincts, Mode Compositions 4j avec Guideline et impression A4 dédiée.",
   tags: ["📊 Notes en 1 ligne + TP/MEL", "🗺️ Guideline & Congés", "🖨️ PDF A4 · 🎄 Édition Fêtes"],
-  camPos: { x: 0, y: 0.85, z: 8.4 },
-  lookAt: { x: 0, y: 0, z: 0 }
+  camPos: { x: -1.2, y: 1.4, z: 8.2 },
+  lookAt: { x: 0, y: -0.45, z: 0.4 }
  }
 ];
 
@@ -151,7 +151,7 @@ function createFallback3DDriver(canvas, camState, lookState, reducedMotion, lowE
   var rz = dx * sinY + dz * cosY;
   var depth = Math.max(0.4, -rz);
   var fov = Math.min(w, h) * 0.95;
-  return { x: w * 0.5 + (rx / depth) * fov, y: h * 0.44 - (dy / depth) * fov, s: fov / depth, z: depth };
+  return { x: w * 0.5 + (rx / depth) * fov, y: h * 0.4 - (dy / depth) * fov, s: fov / depth, z: depth };
  }
 
  return {
@@ -177,7 +177,18 @@ function createFallback3DDriver(canvas, camState, lookState, reducedMotion, lowE
    var rot = reducedMotion ? 0.3 : tSec * 0.35;
    var pxOff = pointer.x * 0.4, pyOff = pointer.y * 0.3;
 
-   /* Particules 3D */
+   /* Grille sol perspective 3D */
+   c2d.strokeStyle = "rgba(56, 189, 248, 0.14)";
+   c2d.lineWidth = 1;
+   for (var gz = -5; gz <= 5; gz++) {
+    var a = project(-6, -1.5, gz, w, h), b = project(6, -1.5, gz, w, h);
+    c2d.beginPath(); c2d.moveTo(a.x, a.y); c2d.lineTo(b.x, b.y); c2d.stroke();
+   }
+   for (var gx = -5; gx <= 5; gx++) {
+    var c = project(gx, -1.5, -5, w, h), d = project(gx, -1.5, 5, w, h);
+    c2d.beginPath(); c2d.moveTo(c.x, c.y); c2d.lineTo(d.x, d.y); c2d.stroke();
+   }
+
    for (var i = 0; i < pts.length; i++) {
     var pt = pts[i];
     var rx = pt.x * Math.cos(rot * 0.35) - pt.z * Math.sin(rot * 0.35);
@@ -193,51 +204,39 @@ function createFallback3DDriver(canvas, camState, lookState, reducedMotion, lowE
    }
    c2d.globalAlpha = 1;
 
-   /* Anneau & noyau central */
-   var cProj = project(pxOff * 0.5, pyOff * 0.5, 0, w, h);
-   c2d.strokeStyle = "rgba(255,255,255,0.45)";
-   c2d.lineWidth = 2.5;
+   var cProj = project(pxOff * 0.5, 0.3 + pyOff * 0.5, 0, w, h);
+   c2d.strokeStyle = "rgba(147, 197, 253, 0.72)";
+   c2d.lineWidth = 3;
    c2d.beginPath();
-   c2d.ellipse(cProj.x, cProj.y, cProj.s * 1.15, cProj.s * (0.45 + 0.25 * Math.sin(rot)), rot * 0.6, 0, Math.PI * 2);
+   c2d.ellipse(cProj.x, cProj.y, cProj.s * 1.25, cProj.s * (0.48 + 0.25 * Math.sin(rot)), rot * 0.6, 0, Math.PI * 2);
    c2d.stroke();
 
-   c2d.fillStyle = "rgba(245, 179, 1, 0.85)";
+   c2d.fillStyle = "rgba(245, 179, 1, 0.9)";
    c2d.beginPath();
-   c2d.arc(cProj.x, cProj.y, Math.max(10, cProj.s * 0.35), 0, Math.PI * 2);
+   c2d.arc(cProj.x, cProj.y, Math.max(12, cProj.s * 0.38), 0, Math.PI * 2);
    c2d.fill();
 
-   /* Sphères Double Univers */
-   var sBlue = project(-1.8 + Math.cos(rot) * 0.25, 0.4, -0.5 + Math.sin(rot) * 0.25, w, h);
-   var sGold = project(1.8 - Math.cos(rot) * 0.25, -0.3, 0.5 - Math.sin(rot) * 0.25, w, h);
-   c2d.strokeStyle = "rgba(37, 99, 235, 0.85)";
+   var sBlue = project(-1.8 + Math.cos(rot) * 0.25, 0.5, -0.5 + Math.sin(rot) * 0.25, w, h);
+   var sGold = project(1.8 - Math.cos(rot) * 0.25, -0.1, 0.5 - Math.sin(rot) * 0.25, w, h);
+   c2d.strokeStyle = "rgba(59, 130, 246, 0.9)";
    c2d.lineWidth = 2;
-   c2d.beginPath();
-   c2d.arc(sBlue.x, sBlue.y, Math.max(8, sBlue.s * 0.45), 0, Math.PI * 2);
-   c2d.stroke();
+   c2d.beginPath(); c2d.arc(sBlue.x, sBlue.y, Math.max(8, sBlue.s * 0.45), 0, Math.PI * 2); c2d.stroke();
+   c2d.fillStyle = "rgba(16, 185, 129, 0.85)";
+   c2d.beginPath(); c2d.arc(sGold.x, sGold.y, Math.max(8, sGold.s * 0.42), 0, Math.PI * 2); c2d.fill();
 
-   c2d.fillStyle = "rgba(16, 185, 129, 0.78)";
-   c2d.beginPath();
-   c2d.arc(sGold.x, sGold.y, Math.max(8, sGold.s * 0.42), 0, Math.PI * 2);
-   c2d.fill();
-
-   /* Capsule Dynamic Island 3D */
-   var cap = project(0, 1.35, 0, w, h);
+   var cap = project(0, 1.5, 0, w, h);
    var cw = Math.max(70, cap.s * 1.4), ch = Math.max(20, cap.s * 0.38);
    c2d.fillStyle = "rgba(15, 23, 42, 0.92)";
-   c2d.strokeStyle = "rgba(245, 179, 1, 0.75)";
+   c2d.strokeStyle = "rgba(245, 179, 1, 0.85)";
    c2d.lineWidth = 2;
-   c2d.beginPath();
-   c2d.roundRect(cap.x - cw / 2, cap.y - ch / 2, cw, ch, ch / 2);
-   c2d.fill();
-   c2d.stroke();
+   c2d.beginPath(); c2d.roundRect(cap.x - cw / 2, cap.y - ch / 2, cw, ch, ch / 2); c2d.fill(); c2d.stroke();
 
-   /* 4 Colonnes Examens */
    for (var pIdx = 0; pIdx < 4; pIdx++) {
-    var colH = 0.7 + pIdx * 0.28;
-    var pPos = project((pIdx - 1.5) * 0.78, -1.35 + colH / 2, 1.35, w, h);
-    var pw = Math.max(10, pPos.s * 0.28), ph = Math.max(20, pPos.s * colH);
-    c2d.fillStyle = pIdx < 2 ? "rgba(245, 179, 1, 0.48)" : "rgba(37, 99, 235, 0.45)";
-    c2d.strokeStyle = "rgba(255,255,255,0.4)";
+    var colH = 0.8 + pIdx * 0.3;
+    var pPos = project((pIdx - 1.5) * 0.82, -1.1 + colH / 2, 1.5, w, h);
+    var pw = Math.max(12, pPos.s * 0.3), ph = Math.max(22, pPos.s * colH);
+    c2d.fillStyle = pIdx < 2 ? "rgba(245, 179, 1, 0.55)" : "rgba(37, 99, 235, 0.52)";
+    c2d.strokeStyle = "rgba(255,255,255,0.5)";
     c2d.fillRect(pPos.x - pw / 2, pPos.y - ph / 2, pw, ph);
     c2d.strokeRect(pPos.x - pw / 2, pPos.y - ph / 2, pw, ph);
    }
@@ -258,8 +257,8 @@ export async function initKeynote3D(opts) {
  var reducedMotion = !!(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
  var lowEnd = (navigator.hardwareConcurrency || 4) <= 4;
 
- var camState = { x: 0, y: 1.5, z: 9 };
- var lookState = { x: 0, y: 0, z: 0 };
+ var camState = { x: 0, y: 1.8, z: 9.5 };
+ var lookState = { x: 0, y: -0.35, z: 0 };
  var pointer = { x: 0, y: 0 };
 
  var THREE = await loadThreeIfAvailable();
@@ -271,54 +270,112 @@ export async function initKeynote3D(opts) {
    renderer.setPixelRatio(lowEnd ? 1 : Math.min(window.devicePixelRatio || 1, 2));
    renderer.setSize(window.innerWidth, window.innerHeight);
    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+   renderer.toneMappingExposure = 1.2;
 
    scene = new THREE.Scene();
    scene.background = new THREE.Color(0x080B12);
-   scene.fog = new THREE.FogExp2(0x080B12, 0.045);
+   scene.fog = new THREE.FogExp2(0x080B12, 0.042);
 
-   camera = new THREE.PerspectiveCamera(45, window.innerWidth / window.innerHeight, 0.1, 100);
+   camera = new THREE.PerspectiveCamera(46, window.innerWidth / window.innerHeight, 0.1, 100);
    camera.position.set(camState.x, camState.y, camState.z);
 
-   scene.add(new THREE.AmbientLight(0xffffff, 0.55));
-   var goldLight = new THREE.PointLight(0xF5B301, 5, 28);
-   goldLight.position.set(3.2, 3, 4);
-   var blueLight = new THREE.PointLight(0x2563EB, 5, 28);
-   blueLight.position.set(-3.2, -2, 4);
-   scene.add(goldLight, blueLight);
+   scene.add(new THREE.AmbientLight(0xdbeafe, 0.85));
+   var goldLight = new THREE.PointLight(0xF5B301, 18, 28);
+   goldLight.position.set(3.5, 3.5, 4.5);
+   var blueLight = new THREE.PointLight(0x3B82F6, 18, 28);
+   blueLight.position.set(-3.5, -1.5, 4.5);
+   var rimLight = new THREE.DirectionalLight(0xffffff, 1.4);
+   rimLight.position.set(0, 6, 4);
+   scene.add(goldLight, blueLight, rimLight);
+
+   /* Grille 3D perspective au sol pour accentuer la profondeur lors des travellings */
+   var grid = new THREE.GridHelper(26, 26, 0x2563EB, 0x1e293b);
+   grid.position.y = -1.75;
+   if (Array.isArray(grid.material)) {
+    grid.material.forEach(function (m) { m.transparent = true; m.opacity = 0.35; });
+   } else {
+    grid.material.transparent = true;
+    grid.material.opacity = 0.35;
+   }
+   scene.add(grid);
 
    var group = new THREE.Group();
    scene.add(group);
 
-   var glassMat = new THREE.MeshPhysicalMaterial({ color: 0xffffff, roughness: 0.18, metalness: 0.12, transmission: 0.6, transparent: true, opacity: 0.85 });
-   var torus = new THREE.Mesh(new THREE.TorusGeometry(1.3, 0.17, 24, 64), glassMat);
-   var core = new THREE.Mesh(new THREE.OctahedronGeometry(0.62, 0), new THREE.MeshStandardMaterial({ color: 0xF5B301, metalness: 0.72, roughness: 0.2 }));
-   group.add(torus, core);
+   /* Scène 1 : Anneau verre lumineux + halo wireframe + noyau octaédrique Or */
+   var glassMat = new THREE.MeshPhysicalMaterial({
+    color: 0x93c5fd, emissive: 0x1e3a8a, emissiveIntensity: 0.45,
+    roughness: 0.15, metalness: 0.35, clearcoat: 1.0, transparent: true, opacity: 0.78
+   });
+   var torus = new THREE.Mesh(new THREE.TorusGeometry(1.35, 0.17, 24, 64), glassMat);
+   torus.position.y = 0.25;
+   var haloRing = new THREE.Mesh(
+    new THREE.TorusGeometry(1.72, 0.025, 12, 64),
+    new THREE.MeshBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.55 })
+   );
+   haloRing.position.y = 0.25;
+   var core = new THREE.Mesh(
+    new THREE.OctahedronGeometry(0.64, 0),
+    new THREE.MeshStandardMaterial({ color: 0xF5B301, emissive: 0x78350f, emissiveIntensity: 0.4, metalness: 0.65, roughness: 0.18 })
+   );
+   core.position.y = 0.25;
+   group.add(torus, haloRing, core);
 
-   var schoolSphere = new THREE.Mesh(new THREE.SphereGeometry(0.54, 20, 20), new THREE.MeshStandardMaterial({ color: 0x2563EB, wireframe: true }));
-   schoolSphere.position.set(-1.8, 0.4, -0.5);
-   var lifeSphere = new THREE.Mesh(new THREE.SphereGeometry(0.5, 24, 24), new THREE.MeshStandardMaterial({ color: 0x10B981, roughness: 0.28, metalness: 0.25 }));
-   lifeSphere.position.set(1.8, -0.3, 0.5);
+   /* Scène 2 : Double Univers */
+   var schoolSphere = new THREE.Mesh(
+    new THREE.SphereGeometry(0.58, 22, 22),
+    new THREE.MeshStandardMaterial({ color: 0x3B82F6, emissive: 0x1d4ed8, emissiveIntensity: 0.5, wireframe: true })
+   );
+   schoolSphere.position.set(-1.95, 0.45, -0.4);
+   var lifeSphere = new THREE.Mesh(
+    new THREE.SphereGeometry(0.54, 28, 28),
+    new THREE.MeshStandardMaterial({ color: 0x10B981, emissive: 0x047857, emissiveIntensity: 0.45, roughness: 0.22, metalness: 0.3 })
+   );
+   lifeSphere.position.set(1.95, -0.1, 0.5);
    group.add(schoolSphere, lifeSphere);
 
-   var islandMesh = new THREE.Mesh(new THREE.CapsuleGeometry(0.24, 1.35, 12, 24), new THREE.MeshStandardMaterial({ color: 0x0F172A, metalness: 0.85, roughness: 0.15 }));
+   /* Scène 3 : E-Dynamic Spot Island 3D + 3 sphères flottantes */
+   var islandGroup = new THREE.Group();
+   islandGroup.position.set(0, 1.55, 0);
+   var islandMesh = new THREE.Mesh(
+    new THREE.CapsuleGeometry(0.25, 1.4, 14, 28),
+    new THREE.MeshStandardMaterial({ color: 0x0F172A, metalness: 0.85, roughness: 0.14 })
+   );
    islandMesh.rotation.z = Math.PI / 2;
-   islandMesh.position.set(0, 1.35, 0);
-   group.add(islandMesh);
+   var islandRim = new THREE.Mesh(
+    new THREE.TorusGeometry(0.95, 0.02, 8, 48),
+    new THREE.MeshBasicMaterial({ color: 0xF5B301, transparent: true, opacity: 0.7 })
+   );
+   islandRim.rotation.x = Math.PI / 2;
+   islandGroup.add(islandMesh, islandRim);
+   group.add(islandGroup);
 
+   /* Scène 4 : 4 Colonnes Compositions lumineuses */
+   var pillars = [];
    for (var pi = 0; pi < 4; pi++) {
-    var ph = 0.75 + pi * 0.32;
-    var pMesh = new THREE.Mesh(new THREE.BoxGeometry(0.32, ph, 0.32), glassMat);
-    pMesh.position.set((pi - 1.5) * 0.78, -1.55 + ph / 2, 1.35);
+    var ph = 0.85 + pi * 0.34;
+    var pMat = new THREE.MeshPhysicalMaterial({
+     color: pi < 2 ? 0xF5B301 : 0x3B82F6,
+     emissive: pi < 2 ? 0x92400e : 0x1e3a8a,
+     emissiveIntensity: 0.45,
+     roughness: 0.2, metalness: 0.3, transparent: true, opacity: 0.85
+    });
+    var pMesh = new THREE.Mesh(new THREE.BoxGeometry(0.36, ph, 0.36), pMat);
+    pMesh.position.set((pi - 1.5) * 0.86, -1.25 + ph / 2, 1.55);
     group.add(pMesh);
+    pillars.push(pMesh);
    }
 
-   var pCount = lowEnd ? 80 : 180;
+   /* Particules lumineuses */
+   var pCount = lowEnd ? 90 : 200;
    var pGeo = new THREE.BufferGeometry();
    var pPos = new Float32Array(pCount * 3);
    for (var j = 0; j < pCount * 3; j++) pPos[j] = (Math.random() - 0.5) * 14;
    pGeo.setAttribute("position", new THREE.BufferAttribute(pPos, 3));
-   var particles = new THREE.Points(pGeo, new THREE.PointsMaterial({ color: 0xF5B301, size: 0.045 }));
+   var particles = new THREE.Points(pGeo, new THREE.PointsMaterial({ color: 0xFBBF24, size: 0.055 }));
    scene.add(particles);
+
+   console.info("[My EDT Keynote] Moteur WebGL Three.js 3D actif.");
 
    driver = {
     resize: function () {
@@ -330,15 +387,22 @@ export async function initKeynote3D(opts) {
     render: function (tSec, ptr) {
      if (!renderer || !scene || !camera) return;
      if (!reducedMotion) {
-      torus.rotation.x += 0.004;
-      torus.rotation.y += 0.006;
-      core.rotation.y -= 0.01;
-      schoolSphere.rotation.y += 0.007;
-      lifeSphere.position.y = -0.3 + Math.sin(tSec * 1.4) * 0.12;
-      islandMesh.position.y = 1.35 + Math.sin(tSec * 1.8) * 0.05;
-      particles.rotation.y += 0.0012;
+      torus.rotation.x += 0.0045;
+      torus.rotation.y += 0.007;
+      haloRing.rotation.x = Math.PI * 0.35 + Math.sin(tSec * 0.8) * 0.18;
+      haloRing.rotation.z += 0.005;
+      core.rotation.y -= 0.012;
+      core.rotation.x += 0.004;
+      schoolSphere.rotation.y += 0.008;
+      lifeSphere.position.y = -0.1 + Math.sin(tSec * 1.5) * 0.14;
+      islandGroup.position.y = 1.55 + Math.sin(tSec * 1.9) * 0.06;
+      islandGroup.rotation.y = Math.sin(tSec * 0.7) * 0.18;
+      pillars.forEach(function (p, idx) {
+       p.position.y = -1.25 + (0.85 + idx * 0.34) / 2 + Math.sin(tSec * 1.6 + idx * 0.7) * 0.04;
+      });
+      particles.rotation.y += 0.0014;
      }
-     camera.position.set(camState.x + ptr.x * 0.25, camState.y - ptr.y * 0.18, camState.z);
+     camera.position.set(camState.x + ptr.x * 0.35, camState.y - ptr.y * 0.25, camState.z);
      camera.lookAt(lookState.x, lookState.y, lookState.z);
      renderer.render(scene, camera);
     }
@@ -352,16 +416,17 @@ export async function initKeynote3D(opts) {
  }
 
  if (!driver) {
+  console.info("[My EDT Keynote] Moteur 3D Canvas de secours actif.");
   driver = createFallback3DDriver(canvas, camState, lookState, reducedMotion, lowEnd);
  }
 
- /* ---- Montage du HUD & des contrôles ---- */
  var bars = $("knBars"), stage = $("knStage");
  if (bars) {
   bars.style.gridTemplateColumns = "repeat(" + SCENES.length + ", 1fr)";
   bars.innerHTML = SCENES.map(function () { return "<span><i></i></span>"; }).join("");
  }
-stage.innerHTML = "<div class='kn-hud-card'><div class='kn-kicker' id='kn3dKicker'></div><h2 class='kn-title' id='knTitle'></h2><p class='kn-sub' id='kn3dSub'></p><div class='kn-3d-tags' id='kn3dTags'></div></div>";
+ stage.innerHTML = "<div class='kn-hud-card'><div class='kn-kicker' id='kn3dKicker'></div><h2 class='kn-title' id='knTitle'></h2><p class='kn-sub' id='kn3dSub'></p><div class='kn-3d-tags' id='kn3dTags'></div></div>";
+
  var currentIdx = 0, paused = false;
 
  function scheduleAuto() {
@@ -386,7 +451,7 @@ stage.innerHTML = "<div class='kn-hud-card'><div class='kn-kicker' id='kn3dKicke
   $("knTitle").textContent = s.title;
   $("kn3dSub").textContent = s.sub;
   var tagsEl = $("kn3dTags");
-    if (tagsEl) tagsEl.innerHTML = (s.tags || []).map(function (t) { return "<span>" + t + "</span>"; }).join("");
+  if (tagsEl) tagsEl.innerHTML = (s.tags || []).map(function (t) { return "<span>" + t + "</span>"; }).join("");
   $("knPrev").disabled = currentIdx === 0;
   $("knNext").textContent = currentIdx === SCENES.length - 1 ? "Lancer My EDT ✓" : "Suivant →";
   $("knPause").textContent = paused ? "▶ Reprendre" : "⏸ Pause";
