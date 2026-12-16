@@ -32,7 +32,7 @@ function findQuickLifeBlock(curB, curS, todayStr) {
 
  var recent = todayBlocks.filter(function (b) {
   var endM = Math.round(b[3] * 60);
-  return nowMin >= endM && (nowMin - endM) <= 90 && !isLifeBlockDone(todayStr, b);
+  return nowMin >= endM && (nowMin - endM) <= 180 && !isLifeBlockDone(todayStr, b);
  }).sort(function (a, b) { return b[3] - a[3]; })[0];
 
  return recent ? { block: recent, isRecentEnd: true } : null;

@@ -190,14 +190,23 @@ export async function testHomeworkReminder() {
 
 async function dispatchAlert(key, meta, payload, headline, body, opts) {
  if (inFlightKeys.has(key)) return false;
- var alreadyDone = await reminderStorage.hasNotified(key);
- if (alreadyDone) return false;
-
+ /* Réservation synchrone AVANT tout await : sans elle, deux passages concurrents du
+    check peuvent franchir le test ci-dessus pendant le await de hasNotified et
+    déclencher deux fois la même alerte. */
  inFlightKeys.add(key);
  try {
+  var alreadyDone = await reminderStorage.hasNotified(key);
+  if (alreadyDone) return false;
+
   await reminderStorage.markNotified(key, meta);
   if (typeof opts.onInAppAlert === "function") opts.onInAppAlert(payload);
-  await showSystemNotification(headline, body, key, opts.onOpenHomework);
+  try {
+   await showSystemNotification(headline, body, key, opts.onOpenHomework);
+  } catch (e) {
+   /* Alerte système bloquée (permission retirée, SW indisponible…) : on n'interrompt
+      pas la boucle de check, l'alerte in-app a déjà informé l'utilisateur et la clé
+      reste marquée comme notifiée pour éviter le spam à chaque tick. */
+  }
   return true;
  } finally {
   inFlightKeys.delete(key);

@@ -1,7 +1,6 @@
-const CACHE_NAME = "edt-v27";
+const CACHE_NAME = "edt-v28";
 const ASSETS = [
   "./",
-  "./index.html",
   "./style.css",
   "./css/overlays.css",
   "./css/events.css",
@@ -37,8 +36,7 @@ const ASSETS = [
 ];
 
 const OPTIONAL_VENDOR = [
-  "./js/vendor/three.esm.min.js",
-  "./js/vendor/three.module.min.js"
+  "./js/vendor/three.esm.min.js"
 ];
 
 self.addEventListener("install", (event) => {
@@ -74,12 +72,14 @@ self.addEventListener("fetch", (event) => {
 
   if (req.mode === "navigate") {
     event.respondWith(
-      caches.match("./index.html").then((cachedIndex) => {
+      caches.match("./").then((cachedIndex) => {
         return cachedIndex || fetch(req).then((res) => {
-          const copy = res.clone();
-          caches.open(CACHE_NAME).then((cache) => cache.put("./index.html", copy));
+          if (res && res.ok && !res.redirected) {
+            const copy = res.clone();
+            caches.open(CACHE_NAME).then((cache) => cache.put("./", copy));
+          }
           return res;
-        }).catch(() => caches.match("./index.html"));
+        }).catch(() => caches.match("./"));
       })
     );
     return;
@@ -89,14 +89,14 @@ self.addEventListener("fetch", (event) => {
     caches.match(req).then((cached) => {
       if (cached) return cached;
       return fetch(req).then((res) => {
-        if (res && res.ok) {
+        if (res && res.ok && !res.redirected) {
           const copy = res.clone();
           caches.open(CACHE_NAME).then((cache) => cache.put(req, copy));
         }
         return res;
       }).catch(() => {
         // Repli silencieux si une ressource secondaire échoue hors-ligne
-        return caches.match("./index.html");
+        return caches.match("./");
       });
     })
   );

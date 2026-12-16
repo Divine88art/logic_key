@@ -81,7 +81,7 @@ function buildSheetMarkup(orientation, customTitle, showLegend) {
   if (chips) legendHtml = "<div class='ps-legend'>" + chips + "</div>";
  }
 
- return "<div class='print-sheet " + orientation + "'>" +
+ return "<div class='print-sheet " + orientation + "' style='--ps-rows:" + rows + ";--ps-h:" + rowPx + "px'>" +
   "<div class='ps-head'>" +
   "<div><h2>" + esc(customTitle || activeTitle()) + "</h2><p>" + esc(data.subtitle) + "</p></div>" +
   "<div class='ps-meta'><strong>" + Math.round(totalHours * 10) / 10 + " h</strong><span>My EDT · Bumball Studios Craft</span></div>" +
