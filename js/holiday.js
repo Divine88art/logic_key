@@ -2,8 +2,28 @@ import { $ } from "./utils.js";
 import { state, activeTitle, getAcademicSubjects, computeHabitStreak } from "./store.js";
 import { SoundEngine } from "./audio.js";
 
-var OPT_OUT_KEY = "edt-holiday-optout-2026";
-var SEEN_GREETING_KEY = "edt-holiday-seen-2026";
+/* Clés dynamiques : la saison de fêtes court du 15 décembre (année N) au 4 janvier (année N+1).
+   On rattache préférence de thème et accusé de voeux à l'année du décembre qui ouvre la saison,
+   pour qu'ils se réinitialisent naturellement à chaque nouvelle saison (plus de clé codée en dur). */
+function holidaySeason() {
+ var d = new Date();
+ return d.getMonth() === 0 ? d.getFullYear() - 1 : d.getFullYear();
+}
+function optOutKey() { return "edt-holiday-optout-" + holidaySeason(); }
+function seenGreetingKey() { return "edt-holiday-seen-" + holidaySeason(); }
+
+/* Purge des clés de saisons précédentes (dont les anciennes clés codées en dur "…-2026"). */
+function cleanupLegacyHolidayKeys() {
+ try {
+  var curOpt = optOutKey(), curSeen = seenGreetingKey(), k, i;
+  for (i = localStorage.length - 1; i >= 0; i--) {
+   k = localStorage.key(i);
+   if (k && k !== curOpt && k !== curSeen && /^edt-holiday-(optout|seen)-/.test(k)) {
+    localStorage.removeItem(k);
+   }
+  }
+ } catch (e) {}
+}
 
 export function getHolidayPhase(now) {
  var d = now || new Date();
@@ -17,14 +37,14 @@ export function getHolidayPhase(now) {
 export function isHolidayThemeActive(now) {
  var phase = getHolidayPhase(now);
  if (!phase) return false;
- try { return localStorage.getItem(OPT_OUT_KEY) !== "1"; }
+ try { return localStorage.getItem(optOutKey()) !== "1"; }
  catch (e) { return true; }
 }
 
 export function setHolidayOptOut(disabled) {
  try {
-  if (disabled) localStorage.setItem(OPT_OUT_KEY, "1");
-  else localStorage.removeItem(OPT_OUT_KEY);
+  if (disabled) localStorage.setItem(optOutKey(), "1");
+  else localStorage.removeItem(optOutKey());
  } catch (e) {}
  syncHolidayEnvironment();
 }
@@ -95,10 +115,11 @@ export function openHolidayGreeting() {
 
  SoundEngine.playHolidayChime();
  if (!dlg.open) dlg.showModal();
- try { localStorage.setItem(SEEN_GREETING_KEY, phase); } catch (e) {}
+ try { localStorage.setItem(seenGreetingKey(), phase); } catch (e) {}
 }
 
 export function syncHolidayEnvironment() {
+ cleanupLegacyHolidayKeys();
  var phase = getHolidayPhase();
  var active = isHolidayThemeActive();
  var root = document.documentElement;
@@ -108,8 +129,8 @@ export function syncHolidayEnvironment() {
 
  if (!phase) {
   try {
-   localStorage.removeItem(OPT_OUT_KEY);
-   localStorage.removeItem(SEEN_GREETING_KEY);
+   localStorage.removeItem(optOutKey());
+   localStorage.removeItem(seenGreetingKey());
   } catch (e) {}
  }
 
@@ -129,7 +150,7 @@ export function maybeOpenHolidayGreeting() {
  var phase = getHolidayPhase();
  if (!phase || !isHolidayThemeActive()) return;
  var seen = null;
- try { seen = localStorage.getItem(SEEN_GREETING_KEY); } catch (e) {}
+ try { seen = localStorage.getItem(seenGreetingKey()); } catch (e) {}
  if (seen !== phase) openHolidayGreeting();
 }
 

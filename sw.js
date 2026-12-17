@@ -1,4 +1,4 @@
-const CACHE_NAME = "edt-v25";
+const CACHE_NAME = "edt-v28";
 const ASSETS = [
   "./",
   "./style.css",
@@ -36,8 +36,7 @@ const ASSETS = [
 ];
 
 const OPTIONAL_VENDOR = [
-  "./js/vendor/three.esm.min.js",
-  "./js/vendor/three.module.min.js"
+  "./js/vendor/three.esm.min.js"
 ];
 
 self.addEventListener("install", (event) => {

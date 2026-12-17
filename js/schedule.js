@@ -44,13 +44,13 @@ function subjectMetaForCard(subjectId) {
  return [subjectName(subjectId), "📝", "#3B6FE0", "#fff", "bob"];
 }
 
-function renderModeBanner(holiday, examWeek, upcomingExam) {
+function renderModeBanner(holiday, examWeek, upcomingExam, todayStr) {
  var ban = $("scheduleModeBanner");
  if (!ban) return;
  if (isLife()) { ban.hidden = true; return; }
 
  if (holiday) {
-  var resInfo = getHolidayResumeInfo(holiday);
+  var resInfo = getHolidayResumeInfo(holiday, todayStr || dateKey());
   ban.hidden = false;
   ban.innerHTML = "<div><strong>🏖️ " + esc(holiday.label) + " — Emploi du temps scolaire en pause</strong><span>Reprise prévue le " + esc(niceDate(resInfo.resumeDate)) + " (" + (resInfo.daysRemaining === 1 ? "demain" : "dans " + resInfo.daysRemaining + " jours") + "). Tes journées sont libres pour l’Univers 2 !</span></div><button type='button' id='banEvBtn'>🗓️ Gérer</button>";
   $("banEvBtn").onclick = function () { openEventsModal(holiday.id); };
@@ -74,7 +74,7 @@ export function renderSchedule() {
  var examWeek = (!isLife() && !holiday) ? getActiveExamWeek(todayStr) : null;
  var upcomingExam = (!isLife() && !holiday && !examWeek) ? getUpcomingExamWeek(todayStr) : null;
 
- renderModeBanner(holiday, examWeek, upcomingExam);
+ renderModeBanner(holiday, examWeek, upcomingExam, todayStr);
 
  var tl = $("tl"), tb = $("tabs"), lg = $("l"), td = todayNum();
  tl.classList.toggle("is-paused", !!holiday);

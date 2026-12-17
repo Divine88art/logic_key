@@ -100,7 +100,7 @@ export function getAcademicSubjects() {
  Object.keys(state.S).forEach(function (id) {
   if (id === "free") return;
   var s = state.S[id];
-  if (id === "tp" && !state.S.mel && /tp/i.test(s[0]) && /mel/i.test(s[0])) {
+  if (id === "tp" && !state.S.mel) {
    list.push({ id: "tp", name: "TP", icon: s[1], color: s[2] });
    list.push({ id: "mel", name: "MEL", icon: "📏", color: "#0EA5E9" });
   } else {
