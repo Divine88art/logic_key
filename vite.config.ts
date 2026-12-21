@@ -16,7 +16,7 @@ export default defineConfig({
       filename: "sw.ts",
       registerType: "prompt",
       injectRegister: false, // piloté par src/pwa.ts via virtual:pwa-register
-      includeAssets: ["icons/icon-192.png", "icons/icon-512.png"],
+      includeAssets: ["icons/icon-192.png", "icons/icon-512.png", "robots.txt", "llms.txt"],
       manifest: {
         id: "./",
         name: "My EDT – Emploi du temps & Habitudes",

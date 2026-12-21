@@ -91,6 +91,7 @@ export function setDrawerOpen(open: boolean, silent?: boolean): void {
     else document.activeElement.blur();
   }
   drawer.setAttribute("aria-hidden", isOpen ? "false" : "true");
+  drawer.inert = !isOpen;
   backdrop.hidden = !isOpen;
   backdrop.classList.toggle("open", isOpen);
   if (toggle) toggle.setAttribute("aria-expanded", isOpen ? "true" : "false");

@@ -1,0 +1,5 @@
+# My EDT — Bumball Studios Craft
+
+Gestionnaire hors-ligne d'emploi du temps scolaire, devoirs, notes semestrielles et habitudes personnelles.
+
+https://myedt-6ms.pages.dev/
