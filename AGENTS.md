@@ -40,6 +40,9 @@
   2. **NEVER delete** the `Architecture & Core Invariants` or `Memory Safety` rules above—only extend them if a major upgrade introduces new permanent invariants.
 
 ## Current State & Changelog
+- **Version:** v2.4.3 — **splash Studio & Précision** (22 déc 2026) on branch `main`.
+- **Splash Studio & Précision (22 déc 2026) :** halo radial par univers (`#F5B301` / `#10B981`) + coin ambre sous `html.season-festive`, trame et particules en `transform`/`opacity` (coupées si `prefers-reduced-motion`), capsule à un seul `backdrop-filter` desktop, anneau orbital sur `#splashUniBadge`, jauge 4/6/7 étiquetée selon compositions / scolaire / vie. `#splashScreen` reste `position: fixed; inset: 0`, sortie par opacité. Sous-titre fêtes réappliqué dans `splash.ts` avec la chaîne exacte de `holiday.ts`. Fichiers : `css/overlays.css`, `src/splash.ts`.
+
 - **Version:** v2.4.2 — **simulateur d'objectif de note** (22 déc 2026) on branch `main`.
 - **Simulateur d'objectif de note (22 déc 2026) :** sélecteur compact 10/12/14/16 dans `#gradesView`, clé `localStorage` `edt-grade-target-v1` (défaut 10). Pour chaque matière active incomplète, badge dans `#gradeAverages` : note minimale identique sur les composantes manquantes pour que `(MoyInterros + D1 + D2) / 3 = O`, ou moyenne maximale atteignable si le besoin dépasse 20. Carte « Projection semestre » dans `#gradeSummary` seulement si chaque matière active peut encore atteindre la cible. Contraste des badges ≥ 8:1. Fichiers : `index.html`, `style.css`, `src/grades.ts`.
 
