@@ -22,7 +22,7 @@
   2. **TP / MEL Split:** Keep `TP / MEL` combined on the schedule grid, but ensure `getAcademicSubjects()` (`src/store.ts`) splits them in Homework, Grades, and Recommendations (`id === "tp" && !state.S.mel`).
   3. **Grades (`src/grades.ts`):** Formula `(MoyInterros + Devoir 1 + Devoir 2) / 3` weighted by coefficient; keep "pending" state until all 3 components exist (max 2 *devoirs* per semester).
   4. **Events (`src/events.ts`):** Skip Sundays when calculating return dates from holidays; switch to `.tl.cols-4` (Mon–Thu) during exam weeks.
-  5. **Storage Keys:** Preserve 100% backward compatibility for `edt-meta-v1`, `edt-data`, `edt-life-data`, `edt-homework-v1`, `edt-homework-photos-v1`, `edt-homework-reminders-sent-v1`, `edt-grades-v1`, `edt-grade-coefficients-v1`, `edt-events-v1`, `edt-seen-major-v1`, `edt-legal-consent-v1` (plus active runtime keys: `edt-guideline-done-v1`, `edt-homework-reminders-v1`, `edt-notified-keys-v1`, `edt-notify-prefs-v1`, `edt-major-version`, `edt-audio-v1`, `edt-th`, and dynamic `edt-holiday-optout-<year>` / `edt-holiday-seen-<year>`).
+  5. **Storage Keys:** Preserve 100% backward compatibility for `edt-meta-v1`, `edt-data`, `edt-life-data`, `edt-homework-v1`, `edt-homework-photos-v1`, `edt-homework-reminders-sent-v1`, `edt-grades-v1`, `edt-grade-coefficients-v1`, `edt-grade-target-v1`, `edt-events-v1`, `edt-seen-major-v1`, `edt-legal-consent-v1` (plus active runtime keys: `edt-guideline-done-v1`, `edt-homework-reminders-v1`, `edt-notified-keys-v1`, `edt-notify-prefs-v1`, `edt-major-version`, `edt-audio-v1`, `edt-th`, and dynamic `edt-holiday-optout-<year>` / `edt-holiday-seen-<year>`).
 
 ## Dev Environment & Memory Safety (Chromebook Crostini)
 - **OOM Prevention:** The host is a memory-constrained Chromebook (Crostini container). **NEVER** run broad recursive searches (`grep -rn` or `find` across whole directories without excluding `node_modules` and `dist`), spawn background dev servers, or load all files into context at once. Read only the specific target files needed for the active task.
@@ -40,6 +40,9 @@
   2. **NEVER delete** the `Architecture & Core Invariants` or `Memory Safety` rules above—only extend them if a major upgrade introduces new permanent invariants.
 
 ## Current State & Changelog
+- **Version:** v2.4.2 — **simulateur d'objectif de note** (22 déc 2026) on branch `main`.
+- **Simulateur d'objectif de note (22 déc 2026) :** sélecteur compact 10/12/14/16 dans `#gradesView`, clé `localStorage` `edt-grade-target-v1` (défaut 10). Pour chaque matière active incomplète, badge dans `#gradeAverages` : note minimale identique sur les composantes manquantes pour que `(MoyInterros + D1 + D2) / 3 = O`, ou moyenne maximale atteignable si le besoin dépasse 20. Carte « Projection semestre » dans `#gradeSummary` seulement si chaque matière active peut encore atteindre la cible. Contraste des badges ≥ 8:1. Fichiers : `index.html`, `style.css`, `src/grades.ts`.
+
 - **Version:** v2.4.1 — **optimisations Lighthouse v13.5.0 (accessibilité, SEO, CLS)** (21 déc 2026) on branch `main`.
 - **Optimisations Lighthouse v13.5.0 (21 déc 2026) :**
   - **Accessibilité (100/100) :** `index.html` — `inert` sur `<aside id="elasticDrawer">` par défaut, sections principales enveloppées dans `<main id="appMain">`, `#island` passe de `aria-label` à `aria-description` (évite le conflit label-content-name-mismatch), ajout `<meta name="description">` et `<link rel="icon">` (supprime la requête fallback `/favicon.ico`). `src/drawer.ts` — `drawer.inert = !open` à l'ouverture/fermeture du tiroir. `src/store.ts` — assombrissement de 5 teintes dans `DEF_S` pour contraste WCAG ≥ 4.5:1 avec le texte blanc `#fff` : `est: #227d46`, `tp: #c44706`, `fr: #b83574`, `leg: #965115`, `ang: #bd3540`.

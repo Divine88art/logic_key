@@ -16,14 +16,100 @@ import {
   computeSemesterSummary,
   fmtGrade,
   fmtPoints,
-  gradeTypeLabel
+  gradeTypeLabel,
+  type SubjectStats
 } from "./recommendations";
 import { SoundEngine } from "./audio";
 
 type GradeMode = "interro" | "devoir";
 
+const GRADE_TARGET_KEY = "edt-grade-target-v1";
+const GRADE_TARGETS = [10, 12, 14, 16] as const;
+type GradeTarget = (typeof GRADE_TARGETS)[number];
+
 let gradeEditId: string | null = null;
 let activeGradeMode: GradeMode = "interro";
+
+function isGradeTarget(n: number): n is GradeTarget {
+  return n === 10 || n === 12 || n === 14 || n === 16;
+}
+
+function readGradeTarget(): GradeTarget {
+  try {
+    const n = Number(localStorage.getItem(GRADE_TARGET_KEY));
+    if (isGradeTarget(n)) return n;
+  } catch {
+    /* stockage indisponible */
+  }
+  return 10;
+}
+
+function saveGradeTarget(n: GradeTarget): void {
+  try {
+    localStorage.setItem(GRADE_TARGET_KEY, String(n));
+  } catch {
+    /* stockage indisponible */
+  }
+}
+
+interface MissingTarget {
+  labels: string[];
+  required: number;
+  maxAverage: number;
+  reachable: boolean;
+}
+
+function joinFr(items: string[]): string {
+  if (items.length <= 1) return items[0] ?? "";
+  if (items.length === 2) return items[0] + " et " + items[1];
+  return items.slice(0, -1).join(", ") + " et " + items[items.length - 1];
+}
+
+function missingTarget(st: SubjectStats, target: number): MissingTarget | null {
+  const slots: Array<{ value: number | null; label: string }> = [
+    { value: st.moyInterros, label: "la moyenne des interros" },
+    { value: st.d1, label: "Devoir 1" },
+    { value: st.d2, label: "Devoir 2" }
+  ];
+  const missing = slots.filter((slot) => slot.value === null);
+  if (missing.length === 0) return null;
+  const knownSum = slots.reduce((sum, slot) => sum + (slot.value ?? 0), 0);
+  const required = (3 * target - knownSum) / missing.length;
+  return {
+    labels: missing.map((slot) => slot.label),
+    required,
+    maxAverage: (knownSum + 20 * missing.length) / 3,
+    reachable: required <= 20 + 1e-6
+  };
+}
+
+function targetBadgeHtml(st: SubjectStats, target: number): string {
+  const need = missingTarget(st, target);
+  if (!need) return "";
+  if (need.reachable) {
+    const shown = Math.min(20, Math.max(0, need.required));
+    const where =
+      need.labels.length > 1
+        ? "chaque épreuve restante (" + joinFr(need.labels) + ")"
+        : joinFr(need.labels);
+    const assured = need.required < -1e-6 ? " (déjà assuré)" : "";
+    return (
+      "<span class='grade-badge target'>Objectif " +
+      String(target) +
+      " : " +
+      esc(fmtGrade(shown)) +
+      " sur " +
+      esc(where) +
+      assured +
+      "</span>"
+    );
+  }
+  return (
+    "<span class='grade-badge target-cap'>Max. atteignable : " +
+    esc(fmtGrade(need.maxAverage)) +
+    " avec 20/20 sur les épreuves restantes</span>"
+  );
+}
 
 export function renderGrades(): void {
   syncGradeSubjects();
@@ -31,6 +117,10 @@ export function renderGrades(): void {
   const recSem = $<HTMLSelectElement>("recSemester");
   if (gradeSem) gradeSem.value = String(state.activeSemester);
   if (recSem) recSem.value = String(state.activeSemester);
+
+  const target = readGradeTarget();
+  const gradeTarget = $<HTMLSelectElement>("gradeTarget");
+  if (gradeTarget) gradeTarget.value = String(target);
 
   const summary = computeSemesterSummary(state.activeSemester);
   const semGrades = state.grades.filter(
@@ -64,33 +154,27 @@ export function renderGrades(): void {
         ? "En attente : " + summary.startedIncomplete.length + " matière(s) incomplète(s)"
         : "Saisis tes interrogations et tes 2 devoirs";
 
-  const sumBox = $("gradeSummary");
-  if (sumBox) {
-    sumBox.innerHTML =
-      "<div class='grade-stat'><strong>" +
-      avgDisplay +
-      "</strong><span>Moyenne générale · Semestre " +
-      state.activeSemester +
-      " (" +
-      avgSub +
-      ")</span></div>" +
-      "<div class='grade-stat'><strong>" +
-      summary.completeCount +
-      "/" +
-      summary.activeCount +
-      "</strong><span>Matières complètes (Interros + 2 devoirs)</span></div>" +
-      "<div class='grade-stat'><strong>" +
-      semGrades.length +
-      "</strong><span>Notes saisies (" +
-      interroCount +
-      " interros · " +
-      devoirCount +
-      " devoirs)</span></div>";
-  }
+  let projectionReachable = true;
+  let projectionWeighted = 0;
+  let projectionCoef = 0;
+  let activeSeen = 0;
 
   const rowsHtml = state.gradeSubjects
     .map((s) => {
       const st = computeSubjectStats(s.id, state.activeSemester);
+      if (s.active) {
+        activeSeen += 1;
+        if (st.complete && st.average !== null) {
+          if (st.average + 1e-6 < target) projectionReachable = false;
+          projectionWeighted += st.average * st.coef;
+          projectionCoef += st.coef;
+        } else {
+          const need = missingTarget(st, target);
+          if (!need || !need.reachable) projectionReachable = false;
+          projectionWeighted += target * st.coef;
+          projectionCoef += st.coef;
+        }
+      }
       const interroCell =
         st.moyInterros !== null
           ? fmtGrade(st.moyInterros) + " <small>(" + st.interros.length + ")</small>"
@@ -119,11 +203,13 @@ export function renderGrades(): void {
         moyCell = "<span class='grade-missing-dash'>—</span>";
         coefCell = "<span class='grade-missing-dash'>—</span>";
       }
+      const targetBadge = s.active && !st.complete ? targetBadgeHtml(st, target) : "";
       return (
         "<tr><td><strong>" +
         esc(s.name) +
         "</strong>" +
         (s.active ? "" : " <small>(ancienne)</small>") +
+        targetBadge +
         "</td><td>" +
         (s.active ? st.coef : "—") +
         "</td><td>" +
@@ -147,6 +233,40 @@ export function renderGrades(): void {
       "<div style='overflow-x:auto'><table class='grade-table'><thead><tr><th>Matière</th><th>Coef.</th><th>Moy. Interros</th><th>Devoir 1</th><th>Devoir 2</th><th>Moy. matière</th><th>Points</th></tr></thead><tbody>" +
       rowsHtml +
       "</tbody></table></div>";
+  }
+
+  const projectionCard =
+    projectionReachable && activeSeen > 0 && projectionCoef > 0
+      ? "<div class='grade-stat projection'><strong>" +
+        fmtGrade(projectionWeighted / projectionCoef) +
+        "</strong><span>Projection semestre · si chaque matière atteint l'objectif " +
+        String(target) +
+        "/20</span></div>"
+      : "";
+
+  const sumBox = $("gradeSummary");
+  if (sumBox) {
+    sumBox.innerHTML =
+      "<div class='grade-stat'><strong>" +
+      avgDisplay +
+      "</strong><span>Moyenne générale · Semestre " +
+      state.activeSemester +
+      " (" +
+      avgSub +
+      ")</span></div>" +
+      "<div class='grade-stat'><strong>" +
+      summary.completeCount +
+      "/" +
+      summary.activeCount +
+      "</strong><span>Matières complètes (Interros + 2 devoirs)</span></div>" +
+      "<div class='grade-stat'><strong>" +
+      semGrades.length +
+      "</strong><span>Notes saisies (" +
+      interroCount +
+      " interros · " +
+      devoirCount +
+      " devoirs)</span></div>" +
+      projectionCard;
   }
 
   const list = semGrades.slice().sort((a, b) => (b.date || "").localeCompare(a.date || ""));
@@ -309,6 +429,7 @@ export function openGradeModal(mode: GradeMode, editGrade?: GradeItem | null): v
 export function setupGradesControls(): void {
   const gradeSem = $<HTMLSelectElement>("gradeSemester");
   const recSem = $<HTMLSelectElement>("recSemester");
+  const gradeTarget = $<HTMLSelectElement>("gradeTarget");
   const addInterro = $("gradeAddInterro");
   const addDevoir = $("gradeAddDevoir");
   const subSel = $<HTMLSelectElement>("gradeSubject");
@@ -323,6 +444,14 @@ export function setupGradesControls(): void {
     gradeSem.onchange = () => {
       state.activeSemester = normalizeSemester(gradeSem.value);
       emit("grades:changed");
+    };
+  }
+  if (gradeTarget) {
+    gradeTarget.value = String(readGradeTarget());
+    gradeTarget.onchange = () => {
+      const n = Number(gradeTarget.value);
+      saveGradeTarget(isGradeTarget(n) ? n : 10);
+      renderGrades();
     };
   }
   if (recSem) {

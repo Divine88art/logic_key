@@ -610,6 +610,20 @@ dialog select, dialog input { width: 100%; padding: 9px; border-radius: 10px; bo
 .grade-badge.low { background: #fee2e2; color: #991b1b; }
 .grade-badge.interro { background: #dbeafe; color: #1e40af; }
 .grade-badge.devoir { background: #ede9fe; color: #5b21b6; }
+.grade-badge.target,
+.grade-badge.target-cap {
+  display: block;
+  width: fit-content;
+  max-width: 28rem;
+  margin-top: 6px;
+  white-space: normal;
+  line-height: 1.35;
+  text-align: left;
+}
+.grade-badge.target { background: #e0f2fe; color: #0c4a6e; }
+.grade-badge.target-cap { background: #fee2e2; color: #7f1d1d; }
+.grade-target-label { display: inline-flex; align-items: center; gap: 6px; font-size: .82rem; font-weight: 700; color: var(--mu); }
+.grade-stat.projection { grid-column: 1 / -1; }
 
 .grade-list { display: grid; gap: 8px; }
 .grade-row { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: center; gap: 9px; padding: 10px; border: 1px solid var(--line); border-radius: 12px; }
