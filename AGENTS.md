@@ -10,7 +10,7 @@
 - **Local-First Privacy:** 100% client-side storage (`localStorage` + `IndexedDB`). Zero personal or academic data sent to third-party servers (strict compliance with GDPR and Benin's Digital Code / *Code du numérique béninois*). No external network calls, accounts, or analytics.
 - **Deployment Target:** **Cloudflare Pages** (connected to `Divine88art/logic_key`, static build output `dist/`, `base: "./"`). Avoid direct `/index.html` navigation URLs that trigger 308 redirect loops (`ERR_TOO_MANY_REDIRECTS`).
 - **File Map:**
-  - Root: `index.html`, `style.css`, `package.json`, `tsconfig.json`, `tsconfig.sw.json`, `vite.config.ts`, `AGENTS.md`.
+  - Root: `index.html`, `style.css`, `package.json`, `tsconfig.json`, `tsconfig.sw.json`, `vite.config.ts`, `AGENTS.md`, `.github/workflows/ci.yml`.
   - `public/icons/`: `icon-192.png`, `icon-512.png` (icônes du manifeste PWA, copiées dans `dist/` au build).
   - `public/robots.txt` (User-agent: *, Allow: /) et `public/llms.txt` (résumé IA + lien https://myedt-6ms.pages.dev/) (copiés dans `dist/` via `vite-plugin-pwa` `includeAssets`).
   - `icons/`: `icon-192.png` (référencé par `<link rel="apple-touch-icon" href="icons/icon-192.png">` dans `index.html`).
@@ -40,6 +40,7 @@
   2. **NEVER delete** the `Architecture & Core Invariants` or `Memory Safety` rules above—only extend them if a major upgrade introduces new permanent invariants.
 
 ## Current State & Changelog
+- **CI (24 déc 2026) :** ajout de `.github/workflows/ci.yml` — pipeline sur `push` (`main`) et `pull_request` : `npm ci` + `npm run build` (typecheck + vite build), installation éphémère de Playwright + Chromium via `npm install --no-save playwright && npx playwright install chromium` (package.json non modifié), puis `npx vite preview --port 4173 --host 127.0.0.1` avec vérification HTTP 200 strict sur `/`, `/manifest.webmanifest`, `/sw.js`, `/robots.txt` et `/llms.txt`, ouverture de l'app dans Chromium (412×823) : 0 erreur console/pageerror, clic sur `#splashSkip` affiche `#island`, clic sur `#navGrades` ouvre `#gradesView`. Aucun invariant modifié. Fichier : `.github/workflows/ci.yml`.
 - **Version:** v2.4.3 — **splash Studio & Précision** (22 déc 2026) on branch `main`.
 - **Splash Studio & Précision (22 déc 2026) :** halo radial par univers (`#F5B301` / `#10B981`) + coin ambre sous `html.season-festive`, trame et particules en `transform`/`opacity` (coupées si `prefers-reduced-motion`), capsule à un seul `backdrop-filter` desktop, anneau orbital sur `#splashUniBadge`, jauge 4/6/7 étiquetée selon compositions / scolaire / vie. `#splashScreen` reste `position: fixed; inset: 0`, sortie par opacité. Sous-titre fêtes réappliqué dans `splash.ts` avec la chaîne exacte de `holiday.ts`. Fichiers : `css/overlays.css`, `src/splash.ts`.
 

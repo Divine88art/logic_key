@@ -1,0 +1,78 @@
+name: CI — Build & Vérification E2E (My EDT)
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  verify-pwa:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    steps:
+      - name: Récupérer le dépôt
+        uses: actions/checkout@v4
+
+      - name: Configurer Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Installer les dépendances projet
+        run: npm ci
+
+      - name: Vérification TypeScript & Build Vite
+        run: npm run build
+
+      - name: Installer Playwright + Chromium (éphémère, sans modifier package.json)
+        run: npm install --no-save playwright && npx playwright install chromium
+
+      - name: Audit navigateur réel (Console, Splash Screen, PWA & SEO)
+        run: |
+          node -e '
+          import("node:child_process").then(async ({ spawn }) => {
+            const { chromium } = await import("playwright");
+            const srv = spawn("npx", ["vite", "preview", "--port", "4173", "--host", "127.0.0.1"], { stdio: "ignore" });
+            const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+            try {
+              for (let i = 0; i < 30; i++) {
+                try { if ((await fetch("http://127.0.0.1:4173/")).ok) break; } catch {}
+                await sleep(300);
+              }
+
+              // 1. Vérifier les fichiers critiques PWA & SEO (HTTP 200 strict)
+              for (const path of ["/", "/manifest.webmanifest", "/sw.js", "/robots.txt", "/llms.txt"]) {
+                const res = await fetch("http://127.0.0.1:4173" + path);
+                if (res.status !== 200) throw new Error(`HTTP ${res.status} sur ${path} (attendu 200)`);
+              }
+
+              // 2. Tester dans un vrai navigateur mobile (412×823)
+              const browser = await chromium.launch();
+              const page = await browser.newPage({ viewport: { width: 412, height: 823 } });
+              const errors = [];
+              page.on("pageerror", (err) => errors.push(err.message));
+              page.on("console", (msg) => {
+                if (msg.type() === "error") errors.push(`${msg.text()} [${msg.location().url}]`);
+              });
+
+              await page.goto("http://127.0.0.1:4173/", { waitUntil: "networkidle" });
+              await page.locator("#splashSkip").click();
+              await page.locator("#island").waitFor({ state: "visible", timeout: 3000 });
+
+              // Ouvrir l'onglet Notes pour vérifier la navigation principale
+              await page.locator("#navGrades").click();
+              await page.locator("#gradesView").waitFor({ state: "visible", timeout: 2000 });
+
+              await browser.close();
+              if (errors.length > 0) {
+                throw new Error("Erreurs navigateur détectées :\n" + errors.join("\n"));
+              }
+              console.log("✅ CI validée : 0 erreur console, Splash -> Island & navigation OK.");
+            } finally {
+              srv.kill("SIGTERM");
+            }
+          });
+          '
