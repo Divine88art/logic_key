@@ -421,12 +421,26 @@ dialog.legal-dialog { width: min(640px, 94vw); max-height: 88vh; }
 
 .kn-top { display: flex; align-items: center; gap: 10px; max-width: 960px; width: 100%; margin: 0 auto 14px; position: relative; z-index: 2; }
 .kn-bars { flex: 1; display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; }
-.kn-bars span { height: 4px; border-radius: 99px; background: #ffffff33; overflow: hidden; display: block; }
+.kn-bars span { position: relative; height: 4px; border-radius: 99px; background: #ffffff33; overflow: visible; display: block; cursor: pointer; }
+.kn-bars span::before { content: ""; position: absolute; inset: -10px 0; }
 .keynote.theme-light .kn-bars span { background: #0f172a22; }
-.kn-bars span i { display: block; height: 100%; width: 0; background: currentColor; border-radius: 99px; }
-.kn-bars span.done i { width: 100%; }
-.kn-bars span.active i { width: 100%; transition: width 6.2s linear; }
+.kn-bars span i { display: block; height: 100%; width: 100%; transform-origin: left center; transform: scaleX(0); background: currentColor; border-radius: 99px; transition: none; }
 .kn-skip { border: 1px solid currentColor; background: transparent; color: inherit; border-radius: 999px; padding: 6px 12px; font-size: .78rem; font-weight: 700; cursor: pointer; opacity: .82; }
+
+.kn-step-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 10px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.12);
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: #f8fafc;
+  cursor: default;
+  user-select: none;
+}
 
 .kn-stage {
  flex: 1;
