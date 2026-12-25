@@ -61,3 +61,9 @@
 - **Fix critique v2.2.0 :** Corrigé le blocage au démarrage (écran splash figé, bouton « Passer » inerte) causé par l'import ES6 manquant dans `js/holiday.js` — les trois fonctions `setupHolidayControls`, `maybeOpenHolidayGreeting`, `syncHolidayEnvironment` sont maintenant exportées et implémentées (thème fêtes 15 déc–4 janv, salutations contextuelles, synchronisation environnement).
 - **v2.4.0 (15 déc 2026) :** Intégré le bundle ESM Three.js v0.172.0 local (`js/vendor/three.esm.min.js`) comme priorité dans `keynote3d.js` ; confirmé le moteur Canvas 2D de secours natif sans GSAP (interpolation `EASINGS` maison) et nettoyage WebGL complet dans `destroyKeynote()` ; mis à jour `sw.js` (cache `edt-v24`) avec Three.js en `OPTIONAL_VENDOR` (best-effort) ; mis à jour `File Map` AGENTS.md.
 - **v2.4.1 (15 déc 2026) :** Corrigé la boucle de redirection `ERR_TOO_MANY_REDIRECTS` sur Cloudflare Pages — `sw.js` : remplacé `./index.html` par `./` dans `ASSETS` et le gestionnaire `fetch` (navigation + fallback) ; ajouté vérification `!response.redirected` avant mise en cache ; cache version bump `edt-v25`.
+
+#Dynamic Error Memory (LESSONS.md)
+
+• Before coding: Read the relevant section of LESSONS.md before modifying src/keynote3d.ts, css/overlays.css, sw.js, or build scripts.
+• After fixing bugs: Whenever you resolve a non-trivial bug, typecheck failure, or build issue, append a concise 3-line entry (Symptom → Root Cause → Rule) to LESSONS.md before committing.
+• Keep it lean: Do not duplicate rules already in AGENTS.md, and keep LESSONS.md under 25 entries.
