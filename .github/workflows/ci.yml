@@ -31,48 +31,97 @@ jobs:
 
       - name: Audit navigateur réel (Console, Splash Screen, PWA & SEO)
         run: |
-          node -e '
-          import("node:child_process").then(async ({ spawn }) => {
-            const { chromium } = await import("playwright");
-            const srv = spawn("npx", ["vite", "preview", "--port", "4173", "--host", "127.0.0.1"], { stdio: "ignore" });
-            const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+          node --input-type=module << 'EOF'
+          import { spawn } from "node:child_process";
+          import { chromium } from "playwright";
 
-            try {
-              for (let i = 0; i < 30; i++) {
-                try { if ((await fetch("http://127.0.0.1:4173/")).ok) break; } catch {}
-                await sleep(300);
-              }
+          const srv = spawn("npx", ["vite", "preview", "--port", "4173", "--host", "127.0.0.1"], { stdio: "ignore" });
+          const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
-              // 1. Vérifier les fichiers critiques PWA & SEO (HTTP 200 strict)
-              for (const path of ["/", "/manifest.webmanifest", "/sw.js", "/robots.txt", "/llms.txt"]) {
-                const res = await fetch("http://127.0.0.1:4173" + path);
-                if (res.status !== 200) throw new Error(`HTTP ${res.status} sur ${path} (attendu 200)`);
-              }
-
-              // 2. Tester dans un vrai navigateur mobile (412×823)
-              const browser = await chromium.launch();
-              const page = await browser.newPage({ viewport: { width: 412, height: 823 } });
-              const errors = [];
-              page.on("pageerror", (err) => errors.push(err.message));
-              page.on("console", (msg) => {
-                if (msg.type() === "error") errors.push(`${msg.text()} [${msg.location().url}]`);
-              });
-
-              await page.goto("http://127.0.0.1:4173/", { waitUntil: "networkidle" });
-              await page.locator("#splashSkip").click();
-              await page.locator("#island").waitFor({ state: "visible", timeout: 3000 });
-
-              // Ouvrir l'onglet Notes pour vérifier la navigation principale
-              await page.locator("#navGrades").click();
-              await page.locator("#gradesView").waitFor({ state: "visible", timeout: 2000 });
-
-              await browser.close();
-              if (errors.length > 0) {
-                throw new Error("Erreurs navigateur détectées :\n" + errors.join("\n"));
-              }
-              console.log("✅ CI validée : 0 erreur console, Splash -> Island & navigation OK.");
-            } finally {
-              srv.kill("SIGTERM");
+          try {
+            for (let i = 0; i < 30; i++) {
+              try { if ((await fetch("http://127.0.0.1:4173/")).ok) break; } catch {}
+              await sleep(300);
             }
-          });
-          '
+
+            // 1. Vérifier les fichiers critiques PWA & SEO (HTTP 200 strict)
+            for (const path of ["/", "/manifest.webmanifest", "/sw.js", "/robots.txt", "/llms.txt"]) {
+              const res = await fetch("http://127.0.0.1:4173" + path);
+              if (res.status !== 200) throw new Error(`HTTP ${res.status} sur ${path} (attendu 200)`);
+            }
+
+            // 2. Tester dans un vrai navigateur mobile (412×823)
+            const browser = await chromium.launch();
+            const page = await browser.newPage({ viewport: { width: 412, height: 823 } });
+            const errors = [];
+            page.on("pageerror", (err) => errors.push(err.message));
+            page.on("console", (msg) => {
+              if (msg.type() === "error") errors.push(`${msg.text()} [${msg.location().url}]`);
+            });
+
+            await page.goto("http://127.0.0.1:4173/", { waitUntil: "networkidle" });
+            await page.locator("#splashSkip").click();
+            await page.locator("#island").waitFor({ state: "visible", timeout: 3000 });
+
+            // 3. Modale légale éventuelle au premier lancement
+            if (await page.locator("#dConsent").isVisible()) {
+              await page.locator("#consentCgu").check();
+              await page.locator("#consentPrivacy").check();
+              await page.locator('#consentForm button[type="submit"]').click();
+            }
+
+            // 4. Fermer la keynote si elle s'ouvre automatiquement au premier lancement
+            if (await page.locator("#keynoteOverlay").isVisible()) {
+              await page.locator("#knSkip").click();
+              await page.locator("#keynoteOverlay").waitFor({ state: "hidden", timeout: 3000 });
+            }
+
+            // 5. E2E Keynote 3D : ouverture depuis le tiroir, navigation 1/5 -> 5/5
+            await page.locator("#drawerToggle").click();
+            await page.locator("#footerKeynote").click();
+            await page.locator("#keynoteOverlay").waitFor({ state: "visible", timeout: 5000 });
+            await page.locator("#keynoteCanvas").waitFor({ state: "visible", timeout: 5000 });
+
+            const stepPill = page.locator(".kn-step-pill");
+            await stepPill.waitFor({ state: "visible", timeout: 5000 });
+            if (!((await stepPill.textContent()) || "").includes("1 / 5")) {
+              throw new Error("Keynote : le compteur attendu 1 / 5 est introuvable.");
+            }
+
+            for (let i = 0; i < 4; i++) {
+              await page.locator("#knNext").click();
+            }
+            if (!((await stepPill.textContent()) || "").includes("5 / 5")) {
+              throw new Error("Keynote : le compteur attendu 5 / 5 est introuvable.");
+            }
+            const finalNext = (await page.locator("#knNext").textContent()) || "";
+            if (!finalNext.includes("Lancer My EDT")) {
+              throw new Error(`Keynote : libellé final inattendu « ${finalNext} ».`);
+            }
+            await page.locator("#knNext").click();
+            await page.locator("#keynoteOverlay").waitFor({ state: "hidden", timeout: 3000 });
+
+            // 6. Réouverture (2e passage) : recréation propre du canvas, 0 erreur
+            await page.locator("#drawerToggle").click();
+            await page.locator("#footerKeynote").click();
+            await page.locator("#keynoteOverlay").waitFor({ state: "visible", timeout: 5000 });
+            await page.locator("#keynoteCanvas").waitFor({ state: "visible", timeout: 5000 });
+            if (!((await stepPill.textContent()) || "").includes("1 / 5")) {
+              throw new Error("Keynote (2e ouverture) : le compteur attendu 1 / 5 est introuvable.");
+            }
+            await page.locator("#knSkip").click();
+            await page.locator("#keynoteOverlay").waitFor({ state: "hidden", timeout: 3000 });
+
+            // 7. Ouvrir l'onglet Notes pour vérifier la navigation principale
+            await page.locator("#navGrades").click();
+            await page.locator("#gradesView").waitFor({ state: "visible", timeout: 2000 });
+
+            await browser.close();
+            if (errors.length > 0) {
+              throw new Error("Erreurs navigateur détectées :\n" + errors.join("\n"));
+            }
+            console.log("✅ CI validée : 0 erreur console, Splash -> Island, Keynote 3D (2 passages) & navigation OK.");
+          } finally {
+            srv.kill("SIGTERM");
+          }
+          EOF
