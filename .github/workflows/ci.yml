@@ -63,18 +63,20 @@ jobs:
             await page.locator("#splashSkip").click();
             await page.locator("#island").waitFor({ state: "visible", timeout: 3000 });
 
-            // 3. Modale légale éventuelle au premier lancement
-            if (await page.locator("#dConsent").isVisible()) {
-              await page.locator("#consentCgu").check();
-              await page.locator("#consentPrivacy").check();
-              await page.locator('#consentForm button[type="submit"]').click();
-            }
+            // 3. Modale légale (toujours affichée sur un profil Playwright vierge)
+            await page.locator("#dConsent").waitFor({ state: "visible", timeout: 4000 });
+            await page.locator("#consentCgu").check();
+            await page.locator("#consentPrivacy").check();
+            await page.locator('#consentForm button[type="submit"]').click();
+            await page.locator("#dConsent").waitFor({ state: "hidden", timeout: 3000 });
 
             // 4. Fermer la keynote si elle s'ouvre automatiquement au premier lancement
-            if (await page.locator("#keynoteOverlay").isVisible()) {
+            // (absorbé si l'import dynamique de keynote3d.ts dépasse le délai)
+            try {
+              await page.locator("#keynoteOverlay").waitFor({ state: "visible", timeout: 2000 });
               await page.locator("#knSkip").click();
               await page.locator("#keynoteOverlay").waitFor({ state: "hidden", timeout: 3000 });
-            }
+            } catch {}
 
             // 5. E2E Keynote 3D : ouverture depuis le tiroir, navigation 1/5 -> 5/5
             await page.locator("#drawerToggle").click();

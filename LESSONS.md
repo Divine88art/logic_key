@@ -28,3 +28,4 @@ Keep entries concise (3 lines max per item). Cap at 25 active rules; merge or pr
 • Context Protection: Never ask an agent to read large minified bundles (three.esm.min.js) or .git.
 • Single-Agent Lock: Close one CLI agent completely and commit/stash WIP changes before launching another agent on the repo.
 • GitHub Actions Heredoc: Never use node -e '...' in workflow run scripts — French apostrophes (l'onglet, d'erreur) break shell quoting. Always use node --input-type=module << 'EOF' ... EOF.
+• Playwright Async Modals: #dConsent and #keynoteOverlay open asynchronously after #splashSkip (even if not visible yet). Always use waitFor({ state: "visible" }) rather than isVisible().
