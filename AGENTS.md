@@ -32,6 +32,7 @@
 ## Testing & Verification Checklist
 - **TypeScript (`src/*.ts`):** Always run `npm run typecheck` (executes `tsc --noEmit && tsc -p tsconfig.sw.json --noEmit`). Keep DOM types (`tsconfig.json`) and WebWorker types (`tsconfig.sw.json`) strictly separated. Avoid `any`; rely on explicit interfaces, `AppEventMap`, and type guards (e.g., `isRecord`). Ensure zero unused locals/parameters (`noUnusedLocals`, `noUnusedParameters`).
 - **Production build:** Run `NODE_OPTIONS="--max-old-space-size=1024" npm run build`. Verify `dist/` contains `index.html`, the generated service worker, the generated web manifest, and `icons/`.
+- **Release Gate (Human validation required):** Once a feature is complete and you have successfully run `npm run typecheck` and `NODE_OPTIONS="--max-old-space-size=1024" npm run build`, **pause and seek the user’s approval**. Only after receiving the green light should you run a simulation using `node scripts/release-gate.mjs --base main --type <type> --impact <0..3> --summary "<summary>" --dry-run`. Proceed with `--apply` only after the report has been explicitly validated (and use `--bump-keynote` only once the Keynote has been updated and tested in the browser). Never execute `git push` without prior approval.
 
 ## Multi-Agent Handoff & Evolution Rules
 - **Seamless Continuity:** You share this workspace with other CLI agents (OpenCode / Grok Build). Rely on `git status`, `git diff`, and the **Current State & Changelog** section below to resume work without friction.

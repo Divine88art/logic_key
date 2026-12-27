@@ -1,0 +1,8 @@
+{
+  "schema": 1,
+  "thresholds": {
+    "minor": 35,
+    "major": 65
+  },
+  "releases": []
+}
