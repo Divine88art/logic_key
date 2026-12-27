@@ -1,7 +1,7 @@
 import { $ } from "./utils";
 import { SoundEngine } from "./audio";
 
-export const APP_MAJOR_VERSION = "2.4.0";
+export const APP_MAJOR_VERSION = "2.5.0";
 const MAJOR_VERSION_KEY = "edt-major-version";
 
 export function needsMajorKeynote(): boolean {

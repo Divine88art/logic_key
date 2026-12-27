@@ -4,5 +4,25 @@
     "minor": 35,
     "major": 65
   },
-  "releases": []
+  "releases": [
+    {
+      "date": "2026-12-27",
+      "fromVersion": "2.4.1",
+      "version": "2.5.0",
+      "level": "minor",
+      "type": "feat",
+      "impact": 2,
+      "score": 55,
+      "breakdown": {
+        "C": 84,
+        "A": 30,
+        "U": 75,
+        "K": 0
+      },
+      "keynoteRequired": false,
+      "keynoteReplayRecommended": false,
+      "keynoteBumped": true,
+      "summary": "Refonte audio design Keynote 5 scenes et synchro progression"
+    }
+  ]
 }

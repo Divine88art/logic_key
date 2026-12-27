@@ -1434,6 +1434,8 @@ export async function initKeynote3D(opts?: InitKeynoteOptions): Promise<void> {
             }
           } else {
             updateBars();
+            const progress = Math.min(1, Math.max(0, elapsed / SCENE_DURATION_MS));
+            SoundEngine.setKeynoteProgress(progress);
           }
         } else {
           updateBars();
