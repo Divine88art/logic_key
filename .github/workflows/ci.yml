@@ -78,6 +78,14 @@ jobs:
               await page.locator("#keynoteOverlay").waitFor({ state: "hidden", timeout: 3000 });
             } catch {}
 
+            // 4b. Fermer la modale de fêtes (#dHoliday) si elle s'ouvre sur un profil vierge
+            // (période 15 déc–4 janv) : elle intercepte les clics et bloque #drawerToggle.
+            try {
+              await page.locator("#dHoliday").waitFor({ state: "visible", timeout: 2000 });
+              await page.locator("#holClose").click();
+              await page.locator("#dHoliday").waitFor({ state: "hidden", timeout: 3000 });
+            } catch {}
+
             // 5. E2E Keynote 3D : ouverture depuis le tiroir, navigation 1/5 -> 5/5
             await page.locator("#drawerToggle").click();
             await page.locator("#footerKeynote").click();
